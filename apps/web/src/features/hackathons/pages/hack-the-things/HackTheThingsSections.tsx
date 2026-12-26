@@ -102,7 +102,8 @@ export function HackTheThingsHero({
               <span className="inline-block border-2 border-[hsl(222_47%_11%)] bg-[hsl(0_0%_100%)] px-3 py-1 text-xs font-bold uppercase text-[hsl(222_47%_11%)]">
                 {hackathon.status.replace(/_/g, " ")}
               </span>
-              {notOpenedYet && hackathon.registrationOpensAt ? (
+              {hackathon.status === "upcoming" ||
+              (notOpenedYet && hackathon.registrationOpensAt) ? (
                 <span className="inline-block border-2 border-[hsl(222_47%_11%)] bg-[hsl(214_90%_95%)] px-3 py-1 text-xs font-bold text-[hsl(214_80%_32%)] tabular-nums">
                   Opens {formatDateTime(hackathon.registrationOpensAt)}
                 </span>
@@ -200,7 +201,8 @@ export function HackTheThingsHero({
                   Register Team
                 </button>
               </div>
-            ) : notOpenedYet && hackathon.registrationOpensAt ? (
+            ) : (hackathon.status === "upcoming" || notOpenedYet) &&
+              hackathon.registrationOpensAt ? (
               <div className="flex flex-wrap gap-3 pt-1">
                 <button
                   type="button"

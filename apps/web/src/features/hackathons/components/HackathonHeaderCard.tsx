@@ -16,7 +16,8 @@ import {
 } from "../../../components/ui/Primitives";
 
 const HACKATHON_TRANSITIONS: Record<HackathonStatus, HackathonStatus[]> = {
-  draft: ["registration_open", "cancelled", "archived"],
+  draft: ["upcoming", "registration_open", "cancelled", "archived"],
+  upcoming: ["registration_open", "cancelled", "archived"],
   registration_open: ["in_progress", "cancelled", "archived"],
   in_progress: ["judging", "cancelled", "archived"],
   judging: ["results_published", "cancelled", "archived"],
