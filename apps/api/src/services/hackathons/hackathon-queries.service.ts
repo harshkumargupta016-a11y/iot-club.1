@@ -20,7 +20,10 @@ import {
   safeDeleteCloudinaryAsset,
 } from "../../lib/cloudinary.js";
 import { forbidden, notFound } from "../../lib/errors.js";
-import { assertValidRasterImage } from "../../lib/image-validation.js";
+import {
+  assertValidRasterImage,
+  normalizeOptionalAltText,
+} from "../../lib/image-validation.js";
 import { recordAuditLog } from "../audit.service.js";
 import type { RequestMeta } from "../auth.service.js";
 import {
@@ -311,6 +314,111 @@ export async function removeHackathonPaymentQr(
     targetType: "Hackathon",
     targetId: hackathon._id.toString(),
     requestId: meta.requestId,
+  });
+
+  if (previousPublicId) {
+    await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
+  }
+  return toHackathonDto(updated);
+}
+
+export async function uploadHackathonBanner(
+  actorId: string,
+  actorRole: UserRole,
+  hackathonId: string,
+  fileBuffer: Buffer,
+  meta: RequestMeta,
+  altText?: unknown,
+): Promise<HackathonDto> {
+  if (actorRole !== "core" && actorRole !== "admin") {
+    throw forbidden(
+      "Only core or admin staff can manage hackathon cover images",
+    );
+  }
+  assertValidRasterImage(fileBuffer);
+  const cleanAlt = normalizeOptionalAltText(altText);
+
+  const hackathon = await HackathonModel.findById(hackathonId);
+  if (!hackathon) {
+    throw notFound("Hackathon not found");
+  }
+
+  const previousPublicId = hackathon.banner?.publicId;
+  const uploaded = await mediaStorage.uploadImage(fileBuffer, "hackathons");
+  let updated: IHackathon | null;
+  try {
+    updated = await HackathonModel.findByIdAndUpdate(
+      hackathon._id,
+      {
+        $set: {
+          banner: {
+            url: uploaded.url,
+            publicId: uploaded.publicId,
+            ...(cleanAlt ? { alt: cleanAlt } : {}),
+          },
+        },
+      },
+      { returnDocument: "after" },
+    );
+    if (!updated) {
+      throw notFound("Hackathon not found");
+    }
+    await recordAuditLog({
+      actorId,
+      actorRole,
+      action: "HACKATHON_BANNER_UPDATED",
+      targetType: "Hackathon",
+      targetId: hackathon._id.toString(),
+      requestId: meta.requestId,
+      ...(meta.ipAddress ? { ipAddress: meta.ipAddress } : {}),
+      ...(meta.userAgent ? { userAgent: meta.userAgent } : {}),
+    });
+  } catch (err) {
+    await safeDeleteCloudinaryAsset(uploaded.publicId, meta.requestId);
+    throw err;
+  }
+
+  if (previousPublicId && previousPublicId !== uploaded.publicId) {
+    await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
+  }
+  return toHackathonDto(updated);
+}
+
+export async function removeHackathonBanner(
+  actorId: string,
+  actorRole: UserRole,
+  hackathonId: string,
+  meta: RequestMeta,
+): Promise<HackathonDto> {
+  if (actorRole !== "core" && actorRole !== "admin") {
+    throw forbidden(
+      "Only core or admin staff can manage hackathon cover images",
+    );
+  }
+  const hackathon = await HackathonModel.findById(hackathonId);
+  if (!hackathon) {
+    throw notFound("Hackathon not found");
+  }
+
+  const previousPublicId = hackathon.banner?.publicId;
+  const updated = await HackathonModel.findByIdAndUpdate(
+    hackathon._id,
+    { $unset: { banner: "" } },
+    { returnDocument: "after" },
+  );
+  if (!updated) {
+    throw notFound("Hackathon not found");
+  }
+
+  await recordAuditLog({
+    actorId,
+    actorRole,
+    action: "HACKATHON_BANNER_REMOVED",
+    targetType: "Hackathon",
+    targetId: hackathon._id.toString(),
+    requestId: meta.requestId,
+    ...(meta.ipAddress ? { ipAddress: meta.ipAddress } : {}),
+    ...(meta.userAgent ? { userAgent: meta.userAgent } : {}),
   });
 
   if (previousPublicId) {

@@ -58,6 +58,11 @@ export interface IHackathon extends Document {
   contactInfo?: EventContactInfoDto;
   postRegistrationMessage?: string;
   submissionRequirements?: EventSubmissionRequirementsDto;
+  banner?: {
+    url: string;
+    publicId: string;
+    alt?: string;
+  };
   createdBy: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -98,6 +103,11 @@ const hackathonSchema = new Schema<IHackathon>(
         weight: { type: Number, required: true },
       },
     ],
+    banner: {
+      url: { type: String },
+      publicId: { type: String },
+      alt: { type: String, maxlength: 140 },
+    },
     requiresPayment: { type: Boolean, default: false, required: true },
     feeAmount: { type: Number, default: null },
     upiId: { type: String, trim: true, maxlength: 120 },

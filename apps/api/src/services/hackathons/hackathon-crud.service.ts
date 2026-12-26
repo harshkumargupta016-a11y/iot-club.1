@@ -35,7 +35,9 @@ export {
   getHackathonDetail,
   getHackathonDetailBySlug,
   listHackathons,
+  removeHackathonBanner,
   removeHackathonPaymentQr,
+  uploadHackathonBanner,
   uploadHackathonPaymentQr,
 } from "./hackathon-queries.service.js";
 

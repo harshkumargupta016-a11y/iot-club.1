@@ -26,9 +26,11 @@ import {
   getHackathonDetail,
   getHackathonDetailBySlug,
   listHackathons,
+  removeHackathonBanner,
   removeHackathonPaymentQr,
   transitionHackathonStatus,
   updateHackathon,
+  uploadHackathonBanner,
   uploadHackathonPaymentQr,
 } from "../services/hackathon.service.js";
 import { hackathonsTeamsRouter } from "./hackathons-teams.routes.js";
@@ -148,6 +150,52 @@ hackathonsRouter.post(
       auth.role,
       params.id,
       body.status,
+      extractRequestMeta(req),
+    );
+    sendSuccess(res, 200, updated);
+  }),
+);
+
+hackathonsRouter.post(
+  "/:id/banner",
+  requireAuth,
+  requireRole("core", "admin"),
+  validateRequest({ params: idParamSchema }),
+  imageUploadMiddleware.single("banner"),
+  asyncHandler(async (req, res) => {
+    const auth = requireAuthContext(req);
+    if (!req.file) {
+      throw badRequest("Banner image file is required");
+    }
+    const params = req.params as ReturnType<typeof idParamSchema.parse>;
+    const alt =
+      typeof req.body === "object" && req.body !== null && "alt" in req.body
+        ? (req.body as { alt?: unknown }).alt
+        : undefined;
+    const updated = await uploadHackathonBanner(
+      auth.userId,
+      auth.role,
+      params.id,
+      req.file.buffer,
+      extractRequestMeta(req),
+      alt,
+    );
+    sendSuccess(res, 200, updated);
+  }),
+);
+
+hackathonsRouter.delete(
+  "/:id/banner",
+  requireAuth,
+  requireRole("core", "admin"),
+  validateRequest({ params: idParamSchema }),
+  asyncHandler(async (req, res) => {
+    const auth = requireAuthContext(req);
+    const params = req.params as ReturnType<typeof idParamSchema.parse>;
+    const updated = await removeHackathonBanner(
+      auth.userId,
+      auth.role,
+      params.id,
       extractRequestMeta(req),
     );
     sendSuccess(res, 200, updated);
