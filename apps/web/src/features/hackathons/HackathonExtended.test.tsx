@@ -5,6 +5,7 @@ import type { HackathonDto } from "@iot-club/shared";
 import { ToastProvider } from "../../components/ui/Toast";
 import { HackathonDetailsSections } from "./components/HackathonDetailsSections";
 import { HackathonFormModal } from "./components/HackathonFormModal";
+import { HackathonHeaderCard } from "./components/HackathonHeaderCard";
 
 const BASE_HACKATHON: HackathonDto = {
   id: "65c111111111111111111111",
@@ -80,5 +81,62 @@ describe("Hackathon Extended UI", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,
     );
+  });
+
+  it("renders HackathonHeaderCard cover banner conditionally and preserves multiline description", () => {
+    const { rerender } = render(
+      <HackathonHeaderCard
+        hackathon={{
+          ...BASE_HACKATHON,
+          description: "Paragraph one.\n\nParagraph two.",
+        }}
+        isStaff={true}
+        userRole="core"
+        deletePending={false}
+        onOpenEdit={vi.fn()}
+        onOpenDelete={vi.fn()}
+        onSelectPhase={vi.fn()}
+        myTeam={undefined}
+        myInvitedTeams={[]}
+        acceptPending={false}
+        onAcceptInvite={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Status")).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Change status..." }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Paragraph one\./)).toHaveClass(
+      "whitespace-pre-line",
+    );
+
+    rerender(
+      <HackathonHeaderCard
+        hackathon={{
+          ...BASE_HACKATHON,
+          banner: {
+            url: "https://res.cloudinary.com/demo/image/upload/v1/cover.webp",
+            publicId: "hackathons/cover",
+            alt: "Sprint Cover",
+          },
+        }}
+        isStaff={false}
+        userRole="member"
+        deletePending={false}
+        onOpenEdit={vi.fn()}
+        onOpenDelete={vi.fn()}
+        onSelectPhase={vi.fn()}
+        myTeam={undefined}
+        myInvitedTeams={[]}
+        acceptPending={false}
+        onAcceptInvite={vi.fn()}
+      />,
+    );
+
+    const coverImg = screen.getByRole("img", { name: "Sprint Cover" });
+    expect(coverImg).toBeInTheDocument();
+    expect(coverImg).toHaveClass("object-cover");
   });
 });
