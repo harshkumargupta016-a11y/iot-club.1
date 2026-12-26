@@ -6,6 +6,7 @@ import type {
 } from "@iot-club/shared";
 import { MapPin } from "lucide-react";
 import { formatDateTime } from "../../../lib/format-date";
+import { formatStatusLabel, statusTone } from "../../../lib/status-tone";
 import { CopyButton } from "../../../components/ui/CopyButton";
 import { RegisteredStatusButton } from "../../../components/ui/RegisteredStatusButton";
 import {
@@ -16,7 +17,8 @@ import {
 } from "../../../components/ui/Primitives";
 
 const HACKATHON_TRANSITIONS: Record<HackathonStatus, HackathonStatus[]> = {
-  draft: ["registration_open", "cancelled", "archived"],
+  draft: ["upcoming", "registration_open", "cancelled", "archived"],
+  upcoming: ["registration_open", "cancelled", "archived"],
   registration_open: ["in_progress", "cancelled", "archived"],
   in_progress: ["judging", "cancelled", "archived"],
   judging: ["results_published", "cancelled", "archived"],
@@ -57,8 +59,8 @@ export function HackathonHeaderCard({
       <Card className="space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <StatusBadge tone="accent">
-              {hackathon.status.replace(/_/g, " ")}
+            <StatusBadge tone={statusTone(hackathon.status)}>
+              {formatStatusLabel(hackathon.status)}
             </StatusBadge>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink-primary">
               {hackathon.title}
@@ -88,20 +90,20 @@ export function HackathonHeaderCard({
               ) : null}
               <div className="w-full sm:w-56">
                 <Select
-                  label="Transition Phase"
+                  label="Status"
                   value=""
                   onChange={(e) => {
                     const val = e.target.value as HackathonStatus | "";
                     if (val) onSelectPhase(val);
                   }}
                 >
-                  <option value="">Advance phase...</option>
+                  <option value="">Change status...</option>
                   {HACKATHON_TRANSITIONS[hackathon.status].map((s) => (
                     <option key={s} value={s}>
                       {hackathon.status === "cancelled" &&
                       s === "registration_open"
-                        ? "republish"
-                        : s.replace(/_/g, " ")}
+                        ? "Republish"
+                        : formatStatusLabel(s)}
                     </option>
                   ))}
                 </Select>

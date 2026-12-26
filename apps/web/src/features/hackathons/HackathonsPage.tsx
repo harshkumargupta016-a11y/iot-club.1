@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { HackathonDto } from "@iot-club/shared";
+import {
+  HACKATHON_STATUSES,
+  type HackathonDto,
+  type HackathonStatus,
+} from "@iot-club/shared";
 import { Calendar, MapPin, Plus, Terminal } from "lucide-react";
 import { ApiClientError, apiRequest } from "../../lib/api-client";
 import { useAuth } from "../../lib/auth-store";
 import { formatDateTime } from "../../lib/format-date";
+import { formatStatusLabel, statusTone } from "../../lib/status-tone";
 import { buttonClasses } from "../../components/ui/button-classes";
 import {
   Button,
@@ -13,6 +18,7 @@ import {
   EmptyState,
   ErrorBanner,
   LoadingSkeleton,
+  Select,
   StatusBadge,
 } from "../../components/ui/Primitives";
 import { useToast } from "../../components/ui/toast-context";
@@ -28,11 +34,22 @@ export function HackathonsPage() {
   const isStaff = user?.role === "core" || user?.role === "admin";
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<HackathonStatus | "">("");
+
+  const visibleStatuses = isStaff
+    ? HACKATHON_STATUSES
+    : HACKATHON_STATUSES.filter(
+        (s) => s !== "draft" && s !== "cancelled" && s !== "archived",
+      );
 
   const hackathonsQuery = useQuery({
     queryKey: ["hackathons"],
     queryFn: async () => (await apiRequest<HackathonDto[]>("/hackathons")).data,
   });
+
+  const filteredHackathons = (hackathonsQuery.data ?? []).filter((hack) =>
+    statusFilter ? hack.status === statusFilter : true,
+  );
 
   const createMutation = useMutation({
     mutationFn: async ({
@@ -89,6 +106,25 @@ export function HackathonsPage() {
         ) : null}
       </div>
 
+      <Card className="p-4">
+        <div className="max-w-xs">
+          <Select
+            label="Status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as HackathonStatus | "");
+            }}
+          >
+            <option value="">All statuses</option>
+            {visibleStatuses.map((s) => (
+              <option key={s} value={s}>
+                {formatStatusLabel(s)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </Card>
+
       {hackathonsQuery.isLoading ? (
         <LoadingSkeleton rows={3} />
       ) : hackathonsQuery.isError ? (
@@ -102,19 +138,19 @@ export function HackathonsPage() {
             void hackathonsQuery.refetch();
           }}
         />
-      ) : !hackathonsQuery.data || hackathonsQuery.data.length === 0 ? (
+      ) : filteredHackathons.length === 0 ? (
         <EmptyState
           title="No hackathons scheduled"
           description="Upcoming and active club hackathons will appear here."
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {hackathonsQuery.data.map((hack) => (
+          {filteredHackathons.map((hack) => (
             <Card key={hack.id} className="flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <StatusBadge tone="accent">
-                    {hack.status.replace(/_/g, " ")}
+                  <StatusBadge tone={statusTone(hack.status)}>
+                    {formatStatusLabel(hack.status)}
                   </StatusBadge>
                   <Terminal
                     className="h-4 w-4 text-ink-muted"
