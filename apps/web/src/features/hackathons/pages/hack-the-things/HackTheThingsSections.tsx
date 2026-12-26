@@ -217,8 +217,8 @@ export function HackTheThingsHero({
           <div className="lg:col-span-5">
             <div className="overflow-hidden border-4 border-[hsl(222_47%_11%)] bg-[hsl(222_76%_24%)] shadow-[6px_6px_0_hsl(222_47%_11%)]">
               <img
-                src="/events/hack-the-things/cover.webp"
-                alt={`${hackathon.title} event cover graphic`}
+                src={hackathon.banner?.url || "/events/hack-the-things/cover.webp"}
+                alt={hackathon.banner?.alt || `${hackathon.title} event cover graphic`}
                 width={1600}
                 height={900}
                 className="aspect-video w-full object-cover"

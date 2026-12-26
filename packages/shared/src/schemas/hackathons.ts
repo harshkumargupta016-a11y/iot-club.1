@@ -8,7 +8,12 @@ import {
   type HackathonProjectType,
   type PaymentStatus,
 } from "../enums.js";
-import { httpsUrlSchema, isoDateSchema, objectIdSchema } from "./common.js";
+import {
+  httpsUrlSchema,
+  isoDateSchema,
+  objectIdSchema,
+  type MediaAssetDto,
+} from "./common.js";
 import {
   eventContactInfoSchema,
   eventProblemStatementSchema,
@@ -330,6 +335,7 @@ export interface HackathonDto {
   contactInfo?: EventContactInfoDto;
   postRegistrationMessage?: string;
   submissionRequirements?: EventSubmissionRequirementsDto;
+  banner?: MediaAssetDto | null;
   createdBy: string;
   createdAt: string;
   updatedAt: string;

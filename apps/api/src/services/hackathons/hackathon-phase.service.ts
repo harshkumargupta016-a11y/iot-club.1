@@ -126,6 +126,15 @@ export function toHackathonDto(doc: IHackathon): HackathonDto {
     ...(doc.submissionRequirements
       ? { submissionRequirements: doc.submissionRequirements }
       : {}),
+    ...(doc.banner?.url && doc.banner.publicId
+      ? {
+          banner: {
+            url: doc.banner.url,
+            publicId: doc.banner.publicId,
+            ...(doc.banner.alt ? { alt: doc.banner.alt } : {}),
+          },
+        }
+      : {}),
     createdBy: doc.createdBy.toString(),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -281,7 +290,7 @@ export async function deleteDraftHackathon(
     throw forbidden("Only admins can delete hackathons");
   }
 
-  const paymentQrPublicId = await withTransaction(async (session) => {
+  const assetsToDelete = await withTransaction(async (session) => {
     const hackathon = await HackathonModel.findById(hackathonId).session(
       session,
     );
@@ -322,11 +331,23 @@ export async function deleteDraftHackathon(
       },
       session,
     );
-    return hackathon.paymentQr?.publicId;
+    return {
+      paymentQrPublicId: hackathon.paymentQr?.publicId,
+      bannerPublicId: hackathon.banner?.publicId,
+    };
   });
 
-  if (paymentQrPublicId) {
-    await safeDeleteCloudinaryAsset(paymentQrPublicId, meta.requestId);
+  if (assetsToDelete.paymentQrPublicId) {
+    await safeDeleteCloudinaryAsset(
+      assetsToDelete.paymentQrPublicId,
+      meta.requestId,
+    );
+  }
+  if (assetsToDelete.bannerPublicId) {
+    await safeDeleteCloudinaryAsset(
+      assetsToDelete.bannerPublicId,
+      meta.requestId,
+    );
   }
 }
 

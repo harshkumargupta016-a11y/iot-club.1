@@ -216,6 +216,7 @@ export function HackathonDetailModals({
         error={editError}
         onClose={onCloseEdit}
         onQrUpdated={onQrUpdated}
+        onBannerUpdated={onQrUpdated}
         onSubmit={onSubmitEdit}
       />
     </>

@@ -1,28 +1,42 @@
 import { useEffect, useId, useState, type ChangeEvent } from "react";
 import { ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
-import type { EventDto } from "@iot-club/shared";
+import type { EventDto, MediaAssetDto } from "@iot-club/shared";
 import { apiRequest } from "../../lib/api-client";
 import { Button, Modal } from "../ui/Primitives";
 import { useToast } from "../ui/toast-context";
 import { validateClientImageFile } from "./media-utils";
 
-interface EventBannerUploaderProps {
-	eventId?: string;
-	currentBanner?: EventDto["banner"];
-	eventTitle?: string;
-	pendingFile?: File | null;
-	onPendingFileChange?: (file: File | null) => void;
-	onUpdated?: (updatedEvent: EventDto) => void;
+interface EventBannerUploaderProps<
+	T extends { banner?: MediaAssetDto | null } = EventDto,
+> {
+	eventId?: string | undefined;
+	currentBanner?: MediaAssetDto | null | undefined;
+	eventTitle?: string | undefined;
+	uploadPathPrefix?: "/events" | "/hackathons" | undefined;
+	label?: string | undefined;
+	emptyHint?: string | undefined;
+	removeModalTitle?: string | undefined;
+	removeModalBody?: string | undefined;
+	pendingFile?: File | null | undefined;
+	onPendingFileChange?: ((file: File | null) => void) | undefined;
+	onUpdated?: ((updatedItem: T) => void) | undefined;
 }
 
-export function EventBannerUploader({
+export function EventBannerUploader<
+	T extends { banner?: MediaAssetDto | null } = EventDto,
+>({
 	eventId,
 	currentBanner,
 	eventTitle = "Event banner",
+	uploadPathPrefix = "/events",
+	label = "Event Banner",
+	emptyHint = "No custom banner uploaded. Category header will display instead.",
+	removeModalTitle = "Remove Event Banner?",
+	removeModalBody = "The custom banner will be removed and the event type image will display instead.",
 	pendingFile = null,
 	onPendingFileChange,
 	onUpdated,
-}: EventBannerUploaderProps) {
+}: EventBannerUploaderProps<T>) {
 	const inputId = useId();
 	const { showErrorToast } = useToast();
 	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -66,14 +80,14 @@ export function EventBannerUploader({
 		try {
 			const formData = new FormData();
 			formData.append("banner", file);
-			const res = await apiRequest<EventDto>(`/events/${eventId}/banner`, {
+			const res = await apiRequest<T>(`${uploadPathPrefix}/${eventId}/banner`, {
 				method: "POST",
 				body: formData,
 				isFormData: true,
 			});
 			onUpdated?.(res.data);
 		} catch (err) {
-			showErrorToast(err, "Failed to upload event banner.");
+			showErrorToast(err, "Failed to upload banner.");
 		} finally {
 			setBusy(false);
 		}
@@ -87,12 +101,12 @@ export function EventBannerUploader({
 		}
 		setBusy(true);
 		try {
-			const res = await apiRequest<EventDto>(`/events/${eventId}/banner`, {
+			const res = await apiRequest<T>(`${uploadPathPrefix}/${eventId}/banner`, {
 				method: "DELETE",
 			});
 			onUpdated?.(res.data);
 		} catch (err) {
-			showErrorToast(err, "Failed to remove event banner.");
+			showErrorToast(err, "Failed to remove banner.");
 		} finally {
 			setBusy(false);
 		}
@@ -102,7 +116,7 @@ export function EventBannerUploader({
 		<div className="space-y-3 rounded-md border border-line bg-subtle p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div>
-					<p className="text-sm font-medium text-ink-primary">Event Banner</p>
+					<p className="text-sm font-medium text-ink-primary">{label}</p>
 					<p className="text-xs text-ink-muted">
 						JPEG, PNG, WebP · Max 5 MB · Recommended 16:9
 					</p>
@@ -173,9 +187,7 @@ export function EventBannerUploader({
 			) : (
 				<div className="flex aspect-[16/9] max-h-40 w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong bg-surface p-4 text-center text-xs text-ink-muted">
 					<ImagePlus className="h-5 w-5" aria-hidden="true" />
-					<span>
-						No custom banner uploaded. Category header will display instead.
-					</span>
+					<span>{emptyHint}</span>
 				</div>
 			)}
 
@@ -184,13 +196,10 @@ export function EventBannerUploader({
 				onClose={() => {
 					setConfirmRemoveOpen(false);
 				}}
-				title="Remove Event Banner?"
+				title={removeModalTitle}
 			>
 				<div className="space-y-4">
-					<p className="text-sm text-ink-secondary">
-						The custom banner will be removed and the event type image will
-						display instead.
-					</p>
+					<p className="text-sm text-ink-secondary">{removeModalBody}</p>
 					<div className="flex justify-end gap-2">
 						<Button
 							variant="secondary"

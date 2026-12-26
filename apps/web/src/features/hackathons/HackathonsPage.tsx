@@ -55,14 +55,25 @@ export function HackathonsPage() {
     mutationFn: async ({
       payload,
       pendingQrFile,
+      pendingBannerFile,
     }: {
       payload: HackathonFormPayload;
       pendingQrFile?: File | null | undefined;
+      pendingBannerFile?: File | null | undefined;
     }) => {
       const res = await apiRequest<HackathonDto>("/hackathons", {
         method: "POST",
         body: payload,
       });
+      if (pendingBannerFile) {
+        const bannerForm = new FormData();
+        bannerForm.append("banner", pendingBannerFile);
+        await apiRequest<HackathonDto>(`/hackathons/${res.data.id}/banner`, {
+          method: "POST",
+          body: bannerForm,
+          isFormData: true,
+        });
+      }
       if (pendingQrFile && res.data.requiresPayment) {
         const formData = new FormData();
         formData.append("qr", pendingQrFile);
@@ -204,8 +215,8 @@ export function HackathonsPage() {
         onClose={() => {
           setCreateOpen(false);
         }}
-        onSubmit={(payload, pendingQrFile) => {
-          createMutation.mutate({ payload, pendingQrFile });
+        onSubmit={(payload, pendingQrFile, pendingBannerFile) => {
+          createMutation.mutate({ payload, pendingQrFile, pendingBannerFile });
         }}
       />
     </div>

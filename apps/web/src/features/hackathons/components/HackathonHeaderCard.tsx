@@ -4,7 +4,7 @@ import type {
   HackathonTeamDto,
   UserRole,
 } from "@iot-club/shared";
-import { MapPin } from "lucide-react";
+import { Calendar, Clock, MapPin, Users } from "lucide-react";
 import { formatDateTime } from "../../../lib/format-date";
 import { formatStatusLabel, statusTone } from "../../../lib/status-tone";
 import { CopyButton } from "../../../components/ui/CopyButton";
@@ -56,22 +56,33 @@ export function HackathonHeaderCard({
 }: HackathonHeaderCardProps) {
   return (
     <>
-      <Card className="space-y-4">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1">
+      <Card className="space-y-5">
+        {hackathon.banner?.url ? (
+          <img
+            src={hackathon.banner.url}
+            alt={hackathon.banner.alt || hackathon.title}
+            loading="lazy"
+            className="block aspect-[16/9] max-h-80 w-full rounded-md border border-line object-cover"
+          />
+        ) : null}
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone={statusTone(hackathon.status)}>
               {formatStatusLabel(hackathon.status)}
             </StatusBadge>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink-primary">
-              {hackathon.title}
-            </h1>
-            <p className="mt-1.5 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-ink-secondary">
-              {hackathon.description}
-            </p>
+            <StatusBadge tone="neutral">Hackathon</StatusBadge>
+            {hackathon.requiresPayment && hackathon.feeAmount != null ? (
+              <StatusBadge tone="accent">
+                <span className="tabular-nums">₹{hackathon.feeAmount}</span>
+              </StatusBadge>
+            ) : (
+              <StatusBadge tone="neutral">Free entry</StatusBadge>
+            )}
           </div>
 
           {isStaff ? (
-            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="flex shrink-0 flex-wrap items-end gap-2">
               {hackathon.status !== "results_published" &&
               hackathon.status !== "archived" ? (
                 <Button variant="secondary" size="sm" onClick={onOpenEdit}>
@@ -111,37 +122,74 @@ export function HackathonHeaderCard({
             </div>
           ) : null}
         </div>
-        <div className="grid grid-cols-1 gap-3 border-t border-line pt-3 text-xs text-ink-secondary tabular-nums sm:grid-cols-4">
-          <span>Starts: {formatDateTime(hackathon.startsAt)}</span>
-          {hackathon.venue ? (
-            <span className="flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {hackathon.venue}
-            </span>
-          ) : null}
-          {hackathon.registrationOpensAt ? (
-            <span>Opens: {formatDateTime(hackathon.registrationOpensAt)}</span>
-          ) : (
-            <span>
-              Team size: {hackathon.minTeamSize}&ndash;{hackathon.maxTeamSize}
-            </span>
-          )}
-          <span>
-            Submission due: {formatDateTime(hackathon.submissionDeadline)}
-          </span>
-          {hackathon.registrationOpensAt ? (
-            <span>
-              Team size: {hackathon.minTeamSize}&ndash;{hackathon.maxTeamSize}
-            </span>
-          ) : null}
-          {hackathon.registrationOpensAt &&
-          new Date(hackathon.registrationOpensAt).getTime() > Date.now() ? (
+
+        <div className="space-y-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink-primary">
+            {hackathon.title}
+          </h1>
+          <p className="max-w-3xl whitespace-pre-line text-sm leading-relaxed text-ink-secondary">
+            {hackathon.description}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex items-start gap-2.5">
+            <Calendar
+              className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary"
+              aria-hidden="true"
+            />
             <div>
-              <StatusBadge tone="info">
-                Opens {formatDateTime(hackathon.registrationOpensAt)}
-              </StatusBadge>
+              <p className="font-medium text-ink-primary">Schedule</p>
+              <p className="text-xs text-ink-secondary tabular-nums">
+                <span className="whitespace-nowrap">
+                  {formatDateTime(hackathon.startsAt)}
+                </span>{" "}
+                &ndash;{" "}
+                <span className="whitespace-nowrap">
+                  {formatDateTime(hackathon.submissionDeadline)}
+                </span>
+              </p>
             </div>
-          ) : null}
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            <Clock
+              className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-medium text-ink-primary">Registration Opens</p>
+              <p className="whitespace-nowrap text-xs text-ink-secondary tabular-nums">
+                {formatDateTime(hackathon.registrationOpensAt)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            <MapPin
+              className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-medium text-ink-primary">Location</p>
+              <p className="text-xs text-ink-secondary">
+                {hackathon.venue || "TBA"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            <Users
+              className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-medium text-ink-primary">Team Size</p>
+              <p className="text-xs text-ink-secondary tabular-nums">
+                {hackathon.minTeamSize}&ndash;{hackathon.maxTeamSize} members
+              </p>
+            </div>
+          </div>
         </div>
       </Card>
 
