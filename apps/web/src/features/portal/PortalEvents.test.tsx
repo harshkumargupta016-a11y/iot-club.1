@@ -2,10 +2,15 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_HOME_PAGE_CONFIG, type EventDto } from "@iot-club/shared";
+import {
+  DEFAULT_HOME_PAGE_CONFIG,
+  type EventDto,
+  type HackathonDto,
+} from "@iot-club/shared";
 import { AuthProvider } from "../../lib/auth-context";
 import { Modal } from "../../components/ui/Primitives";
 import { EventParticipationModal } from "../events/EventParticipationForm";
+import { HackTheThingsHero } from "../hackathons/pages/hack-the-things/HackTheThingsSections";
 import { PortalEvents } from "./PortalEvents";
 import { PublicEventsPage } from "./PublicEventsPage";
 
@@ -393,5 +398,135 @@ describe("PortalEvents & PublicEventsPage", () => {
       "border-line-strong",
       "bg-surface",
     );
+  });
+
+  it("renders public hackathons alongside events, hides drafts, shows Upcoming/Opens, and disables register CTA while upcoming", async () => {
+    const futureStart = new Date(Date.now() + 5 * 86_400_000).toISOString();
+    const futureEnd = new Date(Date.now() + 7 * 86_400_000).toISOString();
+    const opensAt = new Date(Date.now() + 2 * 86_400_000).toISOString();
+
+    const mockHackathons: HackathonDto[] = [
+      {
+        id: "65h111111111111111111111",
+        title: "Draft Sprint",
+        slug: "draft-sprint",
+        description: "Hidden draft hackathon.",
+        venue: "Lab",
+        status: "draft",
+        startsAt: futureStart,
+        endsAt: futureEnd,
+        registrationOpensAt: opensAt,
+        registrationClosesAt: futureStart,
+        submissionDeadline: futureEnd,
+        minTeamSize: 1,
+        maxTeamSize: 4,
+        rubric: [{ key: "eng", label: "Engineering", maxScore: 10, weight: 1 }],
+        requiresPayment: false,
+        createdBy: "65a000000000000000000001",
+        createdAt: futureStart,
+        updatedAt: futureStart,
+      },
+      {
+        id: "65h222222222222222222222",
+        title: "Hack The Things",
+        slug: "hack-the-things",
+        description: "Upcoming hardware hackathon.",
+        venue: "Auditorium",
+        status: "upcoming",
+        startsAt: futureStart,
+        endsAt: futureEnd,
+        registrationOpensAt: opensAt,
+        registrationClosesAt: futureStart,
+        submissionDeadline: futureEnd,
+        minTeamSize: 1,
+        maxTeamSize: 4,
+        rubric: [{ key: "eng", label: "Engineering", maxScore: 10, weight: 1 }],
+        requiresPayment: false,
+        banner: {
+          url: "https://res.cloudinary.com/demo/image/upload/v1/htt.webp",
+          publicId: "hackathons/htt",
+          alt: "HTT Cover",
+        },
+        createdBy: "65a000000000000000000001",
+        createdAt: futureStart,
+        updatedAt: futureStart,
+      },
+    ];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      if (url.includes("/auth/refresh")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: false,
+              error: {
+                code: "UNAUTHORIZED",
+                message: "No refresh cookie",
+                requestId: "r-home-auth",
+              },
+            }),
+            { status: 401, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      if (url.includes("/hackathons")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: true,
+              data: mockHackathons,
+              meta: { requestId: "r-home-hack" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: [],
+            meta: { requestId: "r-home-ev" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    });
+
+    renderWithProviders(
+      <PortalEvents eventsSection={DEFAULT_HOME_PAGE_CONFIG.eventsSection} />,
+    );
+
+    expect(await screen.findByText("Hack The Things")).toBeInTheDocument();
+    expect(screen.queryByText("Draft Sprint")).not.toBeInTheDocument();
+    expect(screen.getByText("Hackathon")).toBeInTheDocument();
+    expect(screen.getByText("Upcoming")).toBeInTheDocument();
+    expect(screen.getByText(/Opens /)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "HTT Cover" })).toBeInTheDocument();
+
+    const detailLink = screen.getByRole("link", {
+      name: /View Hack The Things details/i,
+    });
+    expect(detailLink).toHaveAttribute("href", "/events/hack-the-things");
+
+    // Public detail hero disables Register CTA while upcoming
+    const upcomingHack = mockHackathons[1];
+    if (!upcomingHack) throw new Error("Missing upcoming hackathon fixture");
+    renderWithProviders(
+      <HackTheThingsHero
+        hackathon={upcomingHack}
+        registrationOpen={false}
+        countdown={{ days: 1, hours: 2, minutes: 3, seconds: 4, started: false }}
+        onRegister={vi.fn()}
+      />,
+    );
+    const disabledBtn = screen.getByRole("button", { name: /Opens /i });
+    expect(disabledBtn).toBeDisabled();
   });
 });
