@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { HackathonDto } from "@iot-club/shared";
 import { ToastProvider } from "../../components/ui/Toast";
+import { formatStatusLabel, statusTone } from "../../lib/status-tone";
 import { HackathonDetailsSections } from "./components/HackathonDetailsSections";
 import { HackathonFormModal } from "./components/HackathonFormModal";
+import { HackathonHeaderCard } from "./components/HackathonHeaderCard";
 
 const BASE_HACKATHON: HackathonDto = {
   id: "65c111111111111111111111",
@@ -80,5 +82,45 @@ describe("Hackathon Extended UI", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,
     );
+  });
+
+  it("renders Status dropdown with Title Case options including Upcoming", () => {
+    expect(statusTone("upcoming")).toBe("info");
+    expect(formatStatusLabel("upcoming")).toBe("Upcoming");
+    expect(formatStatusLabel("registration_open")).toBe("Registration Open");
+
+    render(
+      <HackathonHeaderCard
+        hackathon={BASE_HACKATHON}
+        isStaff={true}
+        userRole="core"
+        deletePending={false}
+        onOpenEdit={vi.fn()}
+        onOpenDelete={vi.fn()}
+        onSelectPhase={vi.fn()}
+        myTeam={undefined}
+        myInvitedTeams={[]}
+        acceptPending={false}
+        onAcceptInvite={vi.fn()}
+      />,
+    );
+
+    const statusSelect = screen.getByLabelText("Status");
+    expect(statusSelect).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Change status..." }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Upcoming" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Registration Open" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Cancelled" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Archived" }),
+    ).toBeInTheDocument();
   });
 });
