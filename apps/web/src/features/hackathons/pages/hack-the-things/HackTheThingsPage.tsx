@@ -124,7 +124,9 @@ export function HackTheThingsPage() {
         logoAlt={homeConfigQuery.data?.config.navbarLogo?.alt || "IoT Club"}
         registerTo={registerTo}
         registrationOpensAt={
-          notOpenedYet ? hackathon?.registrationOpensAt : undefined
+          hackathon?.status === "upcoming" || notOpenedYet
+            ? hackathon?.registrationOpensAt
+            : undefined
         }
       />
 

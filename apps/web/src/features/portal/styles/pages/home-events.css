@@ -159,6 +159,41 @@
   overflow: hidden;
 }
 
+.event-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.event-card__chip {
+  font-family: var(--portal-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 1.5px solid var(--portal-dark);
+  background: var(--portal-surface);
+  color: var(--portal-dark);
+  line-height: 1.2;
+}
+
+.event-card__chip--upcoming {
+  background: var(--portal-accent);
+  color: var(--portal-dark);
+}
+
+.event-card__opens {
+  font-family: var(--portal-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--portal-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .event-card__action {
   position: absolute;
   left: 25.4%;

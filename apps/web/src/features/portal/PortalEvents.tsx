@@ -10,7 +10,13 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import type { EventDto, EventType, HomePageConfigDto } from "@iot-club/shared";
+import type {
+  EventDto,
+  EventType,
+  HackathonDto,
+  HomePageConfigDto,
+  MediaAssetDto,
+} from "@iot-club/shared";
 import buttonYellow from "../../assets/portal/button_y1.webp";
 import eventCardFrame from "../../assets/portal/event_card_frame.webp";
 import { ApiClientError, apiRequest } from "../../lib/api-client";
@@ -39,27 +45,48 @@ const HOME_EVENT_ICONS: Record<EventType, typeof Calendar> = {
   session: Calendar,
 };
 
+interface HomePortalItem {
+  kind: "event" | "hackathon";
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  registrationOpensAt?: string;
+  venue?: string;
+  banner?: MediaAssetDto | null;
+  eventType?: EventType;
+  detailPath: string;
+  rawEvent?: EventDto;
+}
+
 function EventPortalCard({
-  event,
-  kind,
+  item,
+  sectionKind,
   onViewPast,
 }: {
-  event: EventDto;
-  kind: "upcoming" | "past";
+  item: HomePortalItem;
+  sectionKind: "upcoming" | "past";
   onViewPast?: (event: EventDto) => void;
 }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const badge = formatBadgeDate(event.startsAt);
-  const EventIcon = HOME_EVENT_ICONS[event.type];
+  const badge = formatBadgeDate(item.startsAt);
+  const EventIcon =
+    item.kind === "hackathon"
+      ? Trophy
+      : HOME_EVENT_ICONS[item.eventType ?? "session"];
+  const isUpcomingStatus = item.status === "upcoming";
 
   return (
     <article className="event-card">
       <div className="event-card__photo-slot">
-        {event.banner?.url ? (
+        {item.banner?.url ? (
           <img
-            src={event.banner.url}
-            alt={event.banner.alt || event.title}
+            src={item.banner.url}
+            alt={item.banner.alt || item.title}
             className="event-card__photo"
             loading="lazy"
             draggable={false}
@@ -68,7 +95,9 @@ function EventPortalCard({
           <div className="event-card__photo-placeholder">
             <EventIcon className="h-8 w-8" aria-hidden="true" />
             <span className="event-card__photo-badge">
-              {event.type.replace("_", " ")}
+              {item.kind === "hackathon"
+                ? "Hackathon"
+                : (item.eventType ?? "event").replace("_", " ")}
             </span>
           </div>
         )}
@@ -89,20 +118,38 @@ function EventPortalCard({
       </div>
 
       <div className="event-card__meta">
-        <h4 className="event-card__title" title={event.title}>
-          {event.title}
+        {item.kind === "hackathon" || isUpcomingStatus ? (
+          <div className="event-card__badges">
+            {item.kind === "hackathon" ? (
+              <span className="event-card__chip">Hackathon</span>
+            ) : null}
+            {isUpcomingStatus ? (
+              <span className="event-card__chip event-card__chip--upcoming">
+                Upcoming
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <h4 className="event-card__title" title={item.title}>
+          {item.title}
         </h4>
-        <p className="event-card__desc">{event.description}</p>
+        {isUpcomingStatus && item.registrationOpensAt ? (
+          <p className="event-card__opens tabular-nums">
+            Opens {formatDateTime(item.registrationOpensAt)}
+          </p>
+        ) : (
+          <p className="event-card__desc">{item.description}</p>
+        )}
       </div>
 
-      {kind === "upcoming" ? (
+      {sectionKind === "upcoming" ? (
         <Link
-          to={`/events/${event.id}`}
+          to={item.detailPath}
           className="event-card__action"
           aria-label={
-            isAdmin
-              ? `View ${event.title} details`
-              : `Register for ${event.title}`
+            isAdmin || isUpcomingStatus
+              ? `View ${item.title} details`
+              : `Register for ${item.title}`
           }
         >
           <img
@@ -113,16 +160,16 @@ function EventPortalCard({
             draggable={false}
           />
           <span className="event-card__action-label">
-            {isAdmin ? "View" : "Register"}
+            {isAdmin || isUpcomingStatus ? "View" : "Register"}
           </span>
         </Link>
-      ) : (
+      ) : item.rawEvent ? (
         <button
           type="button"
           className="event-card__action"
-          aria-label={`View ${event.title} details`}
+          aria-label={`View ${item.title} details`}
           onClick={() => {
-            onViewPast?.(event);
+            if (item.rawEvent) onViewPast?.(item.rawEvent);
           }}
         >
           <img
@@ -134,6 +181,21 @@ function EventPortalCard({
           />
           <span className="event-card__action-label">View</span>
         </button>
+      ) : (
+        <Link
+          to={item.detailPath}
+          className="event-card__action"
+          aria-label={`View ${item.title} details`}
+        >
+          <img
+            src={buttonYellow}
+            alt=""
+            className="event-card__action-bg"
+            aria-hidden="true"
+            draggable={false}
+          />
+          <span className="event-card__action-label">View</span>
+        </Link>
       )}
     </article>
   );
@@ -150,26 +212,85 @@ export function PortalEvents({
   const eventsQuery = useQuery({
     queryKey: ["public-home-events"],
     queryFn: async () => {
-      const res = await apiRequest<EventDto[]>("/events?limit=50");
-      return res.data;
+      const [eventsRes, hackathonsRes] = await Promise.all([
+        apiRequest<EventDto[]>("/events?limit=50"),
+        apiRequest<HackathonDto[]>("/hackathons").catch(() => ({
+          data: [] as HackathonDto[],
+        })),
+      ]);
+      return {
+        events: Array.isArray(eventsRes.data) ? eventsRes.data : [],
+        hackathons: Array.isArray(hackathonsRes.data) ? hackathonsRes.data : [],
+      };
     },
   });
 
   const { upcomingEvents, pastEvents } = useMemo(() => {
-    const all = eventsQuery.data ?? [];
+    const events = eventsQuery.data?.events ?? [];
+    const hackathons = eventsQuery.data?.hackathons ?? [];
     const now = Date.now();
-    const upcoming: EventDto[] = [];
-    const past: EventDto[] = [];
+    const upcoming: HomePortalItem[] = [];
+    const past: HomePortalItem[] = [];
 
-    for (const ev of all) {
+    for (const ev of events) {
       const endsMs = new Date(ev.endsAt).getTime();
+      const item: HomePortalItem = {
+        kind: "event",
+        id: ev.id,
+        title: ev.title,
+        slug: ev.slug,
+        description: ev.description,
+        status: ev.status,
+        startsAt: ev.startsAt,
+        endsAt: ev.endsAt,
+        registrationOpensAt: ev.registrationOpensAt,
+        venue: ev.venue,
+        banner: ev.banner ?? null,
+        eventType: ev.type,
+        detailPath: `/events/${ev.id}`,
+        rawEvent: ev,
+      };
       if (ev.status === "published" && endsMs >= now) {
-        upcoming.push(ev);
+        upcoming.push(item);
       } else if (
         ev.status === "completed" ||
         (ev.status === "published" && endsMs < now)
       ) {
-        past.push(ev);
+        past.push(item);
+      }
+    }
+
+    for (const hack of hackathons) {
+      if (
+        !("submissionDeadline" in hack) ||
+        hack.status === "draft" ||
+        hack.status === "cancelled" ||
+        hack.status === "archived"
+      ) {
+        continue;
+      }
+      const endsMs = new Date(hack.endsAt).getTime();
+      const item: HomePortalItem = {
+        kind: "hackathon",
+        id: hack.id,
+        title: hack.title,
+        slug: hack.slug,
+        description: hack.description,
+        status: hack.status,
+        startsAt: hack.startsAt,
+        endsAt: hack.endsAt,
+        registrationOpensAt: hack.registrationOpensAt,
+        venue: hack.venue,
+        banner: hack.banner ?? null,
+        detailPath: `/events/${hack.slug}`,
+      };
+      if (
+        hack.status === "upcoming" ||
+        (hack.status !== "results_published" && endsMs >= now)
+      ) {
+        upcoming.push(item);
+      } else {
+        past.push(item);
       }
     }
 
@@ -273,8 +394,12 @@ export function PortalEvents({
                 </div>
               ) : (
                 <div className="portal-events-group__grid">
-                  {upcomingEvents.map((ev) => (
-                    <EventPortalCard key={ev.id} event={ev} kind="upcoming" />
+                  {upcomingEvents.map((item) => (
+                    <EventPortalCard
+                      key={`${item.kind}-${item.id}`}
+                      item={item}
+                      sectionKind="upcoming"
+                    />
                   ))}
                 </div>
               )}
@@ -294,11 +419,11 @@ export function PortalEvents({
                 </div>
               ) : (
                 <div className="portal-events-group__grid">
-                  {pastEvents.map((ev) => (
+                  {pastEvents.map((item) => (
                     <EventPortalCard
-                      key={ev.id}
-                      event={ev}
-                      kind="past"
+                      key={`${item.kind}-${item.id}`}
+                      item={item}
+                      sectionKind="past"
                       onViewPast={setSelectedEvent}
                     />
                   ))}
