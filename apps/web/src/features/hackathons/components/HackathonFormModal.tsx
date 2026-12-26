@@ -4,7 +4,9 @@ import type {
 	EventProblemStatementDto,
 	HackathonDto,
 	HackathonScheduleSlotDto,
+	MediaAssetDto,
 } from "@iot-club/shared";
+import { EventBannerUploader } from "../../../components/media/EventBannerUploader";
 import {
 	Button,
 	ErrorBanner,
@@ -39,6 +41,7 @@ export function HackathonFormModal({
 	onClose,
 	onSubmit,
 	onQrUpdated,
+	onBannerUpdated,
 }: {
 	open: boolean;
 	mode: "create" | "edit";
@@ -49,8 +52,10 @@ export function HackathonFormModal({
 	onSubmit: (
 		payload: HackathonFormPayload,
 		pendingQrFile?: File | null,
+		pendingBannerFile?: File | null,
 	) => void;
 	onQrUpdated?: () => void;
+	onBannerUpdated?: () => void;
 }) {
 	const isDraftOrCreate = mode === "create" || initial?.status === "draft";
 
@@ -94,6 +99,10 @@ export function HackathonFormModal({
 	});
 	const [pendingQrFile, setPendingQrFile] = useState<File | null>(null);
 	const [liveQrUrl, setLiveQrUrl] = useState<string | undefined>(undefined);
+	const [pendingBannerFile, setPendingBannerFile] = useState<File | null>(null);
+	const [liveBanner, setLiveBanner] = useState<
+		MediaAssetDto | null | undefined
+	>(undefined);
 	const [dirty, setDirty] = useState(false);
 
 	useEffect(() => {
@@ -144,6 +153,8 @@ export function HackathonFormModal({
 			});
 			setLiveQrUrl(initial.paymentQrUrl);
 			setPendingQrFile(null);
+			setLiveBanner(initial.banner);
+			setPendingBannerFile(null);
 		} else if (mode === "create") {
 			setTitle("");
 			setSlug("");
@@ -182,6 +193,8 @@ export function HackathonFormModal({
 			});
 			setLiveQrUrl(undefined);
 			setPendingQrFile(null);
+			setLiveBanner(undefined);
+			setPendingBannerFile(null);
 		}
 		setDirty(false);
 	}, [open, mode, initial]);
@@ -318,6 +331,7 @@ export function HackathonFormModal({
 				},
 			},
 			pendingQrFile,
+			pendingBannerFile,
 		);
 	};
 
@@ -494,6 +508,26 @@ export function HackathonFormModal({
 					setContactSocial={setContactSocial}
 					postRegistrationMessage={postRegistrationMessage}
 					setPostRegistrationMessage={setPostRegistrationMessage}
+				/>
+
+				<EventBannerUploader<HackathonDto>
+					eventId={mode === "edit" ? initial?.id : undefined}
+					currentBanner={liveBanner}
+					eventTitle={title || "Hackathon cover"}
+					uploadPathPrefix="/hackathons"
+					label="Cover Image"
+					emptyHint="No cover image uploaded."
+					removeModalTitle="Remove Cover Image?"
+					removeModalBody="The cover image will be removed from this hackathon."
+					pendingFile={pendingBannerFile}
+					onPendingFileChange={(file) => {
+						setPendingBannerFile(file);
+						setDirty(true);
+					}}
+					onUpdated={(updated) => {
+						setLiveBanner(updated.banner);
+						onBannerUpdated?.();
+					}}
 				/>
 
 				<PaymentConfigPanel
