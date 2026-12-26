@@ -179,6 +179,5 @@ describe("Hackathon Extended UI", () => {
     const coverImg = screen.getByRole("img", { name: "Sprint Cover" });
     expect(coverImg).toBeInTheDocument();
     expect(coverImg).toHaveClass("object-cover");
->>>>>>> feat/hackathon-cover-and-card
   });
 });
