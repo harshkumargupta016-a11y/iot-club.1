@@ -107,6 +107,7 @@ export type ProjectMembershipStatus =
 
 export const HACKATHON_STATUSES = [
   "draft",
+  "upcoming",
   "registration_open",
   "in_progress",
   "judging",

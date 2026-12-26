@@ -232,8 +232,7 @@ eventsRouter.post(
   }),
 );
 
-eventsRouter.post(
-  "/:id/status",
+const transitionEventStatusMiddlewares = [
   requireAuth,
   validateRequest({ params: idParamSchema, body: transitionEventStatusSchema }),
   asyncHandler(async (req, res) => {
@@ -252,7 +251,10 @@ eventsRouter.post(
     );
     sendSuccess(res, 200, updated);
   }),
-);
+] as const;
+
+eventsRouter.post("/:id/status", ...transitionEventStatusMiddlewares);
+eventsRouter.patch("/:id/status", ...transitionEventStatusMiddlewares);
 
 eventsRouter.delete(
   "/:id",

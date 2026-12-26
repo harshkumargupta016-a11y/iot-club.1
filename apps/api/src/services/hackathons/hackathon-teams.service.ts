@@ -29,6 +29,41 @@ import { recordAuditLog } from "../audit.service.js";
 import type { RequestMeta } from "../auth.service.js";
 import { syncDueHackathonPhases } from "./hackathon-crud.service.js";
 
+function assertHackathonRegistrationOpen(
+  hackathon: {
+    status: string;
+    registrationOpensAt?: Date | null | undefined;
+    registrationClosesAt: Date;
+  },
+  closedStatusMessage: string,
+): void {
+  if (hackathon.status === "upcoming") {
+    const opensAt =
+      hackathon.registrationOpensAt instanceof Date &&
+      !Number.isNaN(hackathon.registrationOpensAt.getTime())
+        ? hackathon.registrationOpensAt.toISOString()
+        : "TBA";
+    throw forbidden(
+      `Registration is not open yet. Registration opens at ${opensAt}`,
+    );
+  }
+  if (hackathon.status !== "registration_open") {
+    throw conflict(closedStatusMessage);
+  }
+  const now = new Date();
+  if (
+    hackathon.registrationOpensAt instanceof Date &&
+    now < hackathon.registrationOpensAt
+  ) {
+    throw forbidden(
+      `Hackathon registration has not opened yet. Registration opens at ${hackathon.registrationOpensAt.toISOString()}`,
+    );
+  }
+  if (now > hackathon.registrationClosesAt) {
+    throw conflict("Hackathon registration has closed");
+  }
+}
+
 export async function createHackathonTeam(
   userId: string,
   actorRole: UserRole,
@@ -52,16 +87,10 @@ export async function createHackathonTeam(
     if (!hackathon) {
       throw notFound("Hackathon not found");
     }
-    if (hackathon.status !== "registration_open") {
-      throw conflict("Hackathon team registration is not open");
-    }
-    const now = new Date();
-    if (now < hackathon.registrationOpensAt) {
-      throw forbidden("Hackathon registration has not opened yet");
-    }
-    if (now > hackathon.registrationClosesAt) {
-      throw conflict("Hackathon registration has closed");
-    }
+    assertHackathonRegistrationOpen(
+      hackathon,
+      "Hackathon team registration is not open",
+    );
     if (
       hackathon.tracks.length > 0 &&
       !hackathon.tracks.includes(input.track)
@@ -300,16 +329,7 @@ export async function finalizeTeamRegistration(
   if (!hackathon || !team) throw notFound("Hackathon or team not found");
   if (!leader)
     throw forbidden("Only the team leader can finalize team registration");
-  if (hackathon.status !== "registration_open") {
-    throw conflict("Registration is not open");
-  }
-  const now = new Date();
-  if (now < hackathon.registrationOpensAt) {
-    throw forbidden("Hackathon registration has not opened yet");
-  }
-  if (now > hackathon.registrationClosesAt) {
-    throw conflict("Hackathon registration has closed");
-  }
+  assertHackathonRegistrationOpen(hackathon, "Registration is not open");
   if (team.memberCount < hackathon.minTeamSize) {
     throw conflict(
       `Team requires at least ${hackathon.minTeamSize} active members to register`,

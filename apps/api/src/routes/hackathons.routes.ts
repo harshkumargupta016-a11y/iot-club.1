@@ -129,8 +129,7 @@ hackathonsRouter.delete(
   }),
 );
 
-hackathonsRouter.post(
-  "/:id/status",
+const transitionHackathonStatusMiddlewares = [
   requireAuth,
   requireRole("core", "admin"),
   validateRequest({
@@ -152,7 +151,10 @@ hackathonsRouter.post(
     );
     sendSuccess(res, 200, updated);
   }),
-);
+] as const;
+
+hackathonsRouter.post("/:id/status", ...transitionHackathonStatusMiddlewares);
+hackathonsRouter.patch("/:id/status", ...transitionHackathonStatusMiddlewares);
 
 hackathonsRouter.post(
   "/:id/payment-qr",
