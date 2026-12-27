@@ -29,12 +29,36 @@
 .portal-auth-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto;
   border: 2px solid var(--portal-dark);
   background: var(--portal-cream);
   margin-bottom: 20px;
 }
 
+.portal-auth-tabs__group-header {
+  grid-column: 2 / span 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 26px;
+  padding: 4px 8px;
+  border-bottom: 2px solid var(--portal-dark);
+  background: var(--portal-parchment);
+  color: var(--portal-dark);
+  font-family: var(--portal-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
 .portal-auth-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: 8px 6px;
   border: none;
@@ -50,7 +74,19 @@
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.portal-auth-tab:last-child {
+.portal-auth-tab--signin {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.portal-auth-tab--participant {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.portal-auth-tab--member {
+  grid-column: 3;
+  grid-row: 2;
   border-right: none;
 }
 
@@ -67,6 +103,24 @@
 .portal-auth-tab:focus-visible {
   outline: 3px solid var(--portal-focus);
   outline-offset: -3px;
+}
+
+.portal-auth-card__note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--portal-ink-muted);
+}
+
+.portal-auth-card__switch-btn {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--portal-dark);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 @media (min-width: 640px) {
