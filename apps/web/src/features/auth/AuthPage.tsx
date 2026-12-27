@@ -179,7 +179,9 @@ export function AuthPage() {
         email: values.email,
         password: values.password,
       });
-      const nextPath = sanitizeNextPath(searchParams.get("next"));
+      const nextPath = sanitizeNextPath(
+        searchParams.get("redirect") ?? searchParams.get("next"),
+      );
       void navigate(
         nextPath ??
           (signedIn.role === "participant"
@@ -212,14 +214,17 @@ export function AuthPage() {
       setAccessToken(res.data.accessToken);
       setUser(res.data.user);
       const eventId = searchParams.get("event");
-      const safeNext =
-        sanitizeNextPath(searchParams.get("next")) ??
-        sanitizeNextPath(searchParams.get("returnTo"));
+      const safeNext = sanitizeNextPath(
+        searchParams.get("redirect") ??
+          searchParams.get("next") ??
+          searchParams.get("returnTo"),
+      );
       void navigate(
         safeNext ??
           (eventId
             ? `/dashboard/events/${encodeURIComponent(eventId)}`
             : "/dashboard/participant"),
+        { replace: true },
       );
     } catch (err) {
       const state = toApiErrorState(
@@ -245,8 +250,10 @@ export function AuthPage() {
           ? { graduationYear: values.graduationYear }
           : {}),
       });
-      const safeNext = sanitizeNextPath(searchParams.get("next"));
-      void navigate(safeNext ?? "/dashboard/events");
+      const safeNext = sanitizeNextPath(
+        searchParams.get("redirect") ?? searchParams.get("next"),
+      );
+      void navigate(safeNext ?? "/dashboard/events", { replace: true });
     } catch (err) {
       const state = toApiErrorState(
         err,

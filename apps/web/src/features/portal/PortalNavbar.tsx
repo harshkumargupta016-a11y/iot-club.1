@@ -160,7 +160,9 @@ export function PortalNavbar({
   );
 
   return (
-    <header className="portal-header">
+    <header
+      className={`portal-header ${isSubpage ? "portal-header--subpage" : ""}`.trim()}
+    >
       <nav
         className={`portal-nav ${isSubpage ? "portal-nav--subpage" : ""}`}
         aria-label="Primary"

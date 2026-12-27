@@ -1,6 +1,6 @@
 /**
- * Validates that a `next` redirect path is a safe, relative same-origin path.
- * Blocks protocol-relative (`//`), backslash (`/\`), external URLs, and control chars.
+ * Validates that a `next` / `redirect` path is a safe, relative same-origin path.
+ * Blocks protocol-relative (`//`), backslash (`/\`), explicit protocols (`http:`, `javascript:`, etc.), and control chars.
  */
 export function sanitizeNextPath(
   raw: string | null | undefined,
@@ -10,7 +10,8 @@ export function sanitizeNextPath(
   if (!trimmed.startsWith("/")) return null;
   if (trimmed.startsWith("//") || trimmed.startsWith("/\\")) return null;
   if (/[\r\n\0]/.test(trimmed)) return null;
-  if (trimmed.startsWith("/login")) return null;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return null;
+  if (trimmed.startsWith("/login") || trimmed.startsWith("/auth")) return null;
   return trimmed;
 }
 
