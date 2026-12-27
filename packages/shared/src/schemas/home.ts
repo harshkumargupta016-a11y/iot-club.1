@@ -15,6 +15,20 @@ export const HOME_SOCIAL_PLATFORMS = [
 ] as const;
 export type HomeSocialPlatform = (typeof HOME_SOCIAL_PLATFORMS)[number];
 
+export const HERO_MODES = ["default", "featured"] as const;
+export type HeroMode = (typeof HERO_MODES)[number];
+
+export const HERO_SLIDE_TARGET_TYPES = ["event", "hackathon"] as const;
+export type HeroSlideTargetType = (typeof HERO_SLIDE_TARGET_TYPES)[number];
+
+export const heroSlideConfigSchema = z
+  .object({
+    targetType: z.enum(HERO_SLIDE_TARGET_TYPES),
+    targetId: objectIdSchema,
+    ctaLabel: z.string().trim().max(32).optional(),
+  })
+  .strict();
+
 export const personImageUrlSchema = z
   .string()
   .trim()
@@ -146,6 +160,8 @@ export const DEFAULT_FOOTER_LINKS: Array<z.infer<typeof homeFooterLinkSchema>> =
 export const updateHomePageConfigSchema = z
   .object({
     navbarLogo: homeNavbarLogoSchema.nullable().optional(),
+    heroMode: z.enum(HERO_MODES).default("default"),
+    heroSlides: z.array(heroSlideConfigSchema).max(5).default([]),
     hero: z
       .object({
         eyebrow: z.string().trim().min(2).max(120),
@@ -212,9 +228,34 @@ export type HomeSocialLinkDto = z.infer<typeof homeSocialLinkSchema>;
 export type HomeInterestCategoryDto = z.infer<
   typeof homeInterestCategorySchema
 >;
+export type HeroSlideConfigDto = z.infer<typeof heroSlideConfigSchema>;
 export type UpdateHomePageConfigInput = z.infer<
   typeof updateHomePageConfigSchema
 >;
+
+export interface HeroSlideDto {
+  id: string;
+  targetType: HeroSlideTargetType;
+  badge: string;
+  title: string;
+  startsAt: string;
+  venue: string;
+  coverImageUrl: string | null;
+  ctaLabel: string;
+  ctaPath: string;
+}
+
+export interface HeroSelectableItemDto {
+  id: string;
+  title: string;
+  targetType: HeroSlideTargetType;
+  badge: string;
+  status: string;
+  slug: string | null;
+  coverImageUrl: string | null;
+  startsAt: string;
+  venue: string;
+}
 
 export interface HomePageConfigDto extends UpdateHomePageConfigInput {
   navbarLogo?: HomeNavbarLogoDto | null;
@@ -225,10 +266,14 @@ export interface HomePageConfigDto extends UpdateHomePageConfigInput {
 export interface HomePageResponseDto {
   config: HomePageConfigDto;
   featuredProjects: ProjectDto[];
+  effectiveHeroMode?: HeroMode;
+  heroSlides?: HeroSlideDto[];
 }
 
 export const DEFAULT_HOME_PAGE_CONFIG: Omit<HomePageConfigDto, "updatedAt"> = {
   navbarLogo: null,
+  heroMode: "default",
+  heroSlides: [],
   hero: {
     eyebrow: "THE COLLEGE COMMUNITY FOR HARDWARE MINDS",
     titleTop: "IOT",

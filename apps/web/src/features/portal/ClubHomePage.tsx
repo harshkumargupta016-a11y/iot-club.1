@@ -108,7 +108,11 @@ export function ClubHomePage({
           </div>
         ) : (
           <>
-            <PortalHero hero={homeQuery.data.config.hero} />
+            <PortalHero
+              hero={homeQuery.data.config.hero}
+              effectiveHeroMode={homeQuery.data.effectiveHeroMode ?? "default"}
+              heroSlides={homeQuery.data.heroSlides ?? []}
+            />
             <PortalAboutProjects
               about={homeQuery.data.config.about}
               statement={

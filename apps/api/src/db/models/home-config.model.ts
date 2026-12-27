@@ -1,5 +1,7 @@
 import mongoose, { Schema, type Document } from "mongoose";
 import type {
+  HeroMode,
+  HeroSlideTargetType,
   HomeFooterLinkDto,
   HomeInterestCategoryDto,
   HomeNavbarLogoDto,
@@ -7,9 +9,17 @@ import type {
   HomeSocialLinkDto,
 } from "@iot-club/shared";
 
+interface IHomeHeroSlide {
+  targetType: HeroSlideTargetType;
+  targetId: mongoose.Types.ObjectId;
+  ctaLabel?: string;
+}
+
 export interface IHomePageConfig extends Document {
   key: "primary";
   navbarLogo?: HomeNavbarLogoDto;
+  heroMode?: HeroMode;
+  heroSlides?: IHomeHeroSlide[];
   hero: {
     eyebrow: string;
     titleTop: string;
@@ -116,6 +126,19 @@ const homeFooterLinkSubSchema = new Schema(
   { _id: false },
 );
 
+const homeHeroSlideSubSchema = new Schema(
+  {
+    targetType: {
+      type: String,
+      enum: ["event", "hackathon"],
+      required: true,
+    },
+    targetId: { type: Schema.Types.ObjectId, required: true },
+    ctaLabel: { type: String, trim: true, maxlength: 32 },
+  },
+  { _id: false },
+);
+
 const homePageConfigSchema = new Schema<IHomePageConfig>(
   {
     key: {
@@ -126,6 +149,12 @@ const homePageConfigSchema = new Schema<IHomePageConfig>(
       required: true,
     },
     navbarLogo: { type: homeNavbarLogoSubSchema, required: false },
+    heroMode: {
+      type: String,
+      enum: ["default", "featured"],
+      default: "default",
+    },
+    heroSlides: { type: [homeHeroSlideSubSchema], default: [] },
     hero: {
       eyebrow: { type: String, required: true, trim: true, maxlength: 120 },
       titleTop: { type: String, required: true, trim: true, maxlength: 20 },

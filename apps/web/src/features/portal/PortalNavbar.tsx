@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Menu, X } from "lucide-react";
 import type { HomeNavbarLogoDto, HomePageResponseDto } from "@iot-club/shared";
 import headerPill from "../../assets/portal/header_pill.webp";
-import iotLogo from "../../assets/portal/iot_club_logo.webp";
 import { apiRequest } from "../../lib/api-client";
 import { useAuth } from "../../lib/auth-store";
+import { PortalLogo } from "./PortalLogo";
 
 export type PortalRouteId =
   "projects" | "events" | "hackathons" | "join" | "auth";
@@ -78,7 +78,7 @@ export function PortalNavbar({
     navbarLogo !== undefined
       ? navbarLogo
       : homeConfigQuery.data?.config.navbarLogo;
-  const logoSrc = resolvedLogo?.url || iotLogo;
+  const logoSrc = resolvedLogo?.url;
   const logoAlt = resolvedLogo?.alt || "IoT Club";
 
   const dashboardPath =
@@ -167,10 +167,9 @@ export function PortalNavbar({
         className={`portal-nav ${isSubpage ? "portal-nav--subpage" : ""}`}
         aria-label="Primary"
       >
-        <Link
-          to="/"
-          className="portal-nav__logo-link"
-          aria-label="IoT Club Home"
+        <PortalLogo
+          logoSrc={logoSrc}
+          logoAlt={logoAlt}
           onClick={(e) => {
             if (!isSubpage) {
               handleHomeAnchorClick(e, "home");
@@ -178,16 +177,7 @@ export function PortalNavbar({
               setMenuOpen(false);
             }
           }}
-        >
-          <span className="portal-nav__logo-box">
-            <img
-              src={logoSrc}
-              alt={logoAlt}
-              className="portal-nav__logo-img"
-              draggable={false}
-            />
-          </span>
-        </Link>
+        />
 
         <div
           className={`portal-nav__pill-wrap ${

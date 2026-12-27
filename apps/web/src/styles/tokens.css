@@ -92,6 +92,17 @@
     "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --portal-font-jockey: "Jockey One", sans-serif;
   --portal-font-proza: "Proza Libre", sans-serif;
+
+  /* Hero Slideshow Overlay & Controls */
+  --portal-hero-slide-scrim: linear-gradient(
+    to top,
+    rgba(9, 14, 28, 0.88) 0%,
+    rgba(9, 14, 28, 0.56) 52%,
+    rgba(9, 14, 28, 0.48) 100%
+  );
+  --portal-hero-slide-control-bg: rgba(16, 22, 38, 0.72);
+  --portal-hero-slide-control-border: rgba(255, 255, 255, 0.28);
+  --portal-hero-slide-dot: rgba(255, 255, 255, 0.42);
 }
 
 @media (prefers-color-scheme: dark) {
