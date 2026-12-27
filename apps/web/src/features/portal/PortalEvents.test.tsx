@@ -420,6 +420,7 @@ describe("PortalEvents & PublicEventsPage", () => {
         submissionDeadline: futureEnd,
         minTeamSize: 1,
         maxTeamSize: 4,
+        eligibility: "open",
         rubric: [{ key: "eng", label: "Engineering", maxScore: 10, weight: 1 }],
         requiresPayment: false,
         createdBy: "65a000000000000000000001",
@@ -440,6 +441,7 @@ describe("PortalEvents & PublicEventsPage", () => {
         submissionDeadline: futureEnd,
         minTeamSize: 1,
         maxTeamSize: 4,
+        eligibility: "open",
         rubric: [{ key: "eng", label: "Engineering", maxScore: 10, weight: 1 }],
         requiresPayment: false,
         banner: {

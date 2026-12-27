@@ -76,6 +76,11 @@ export function PublicHackathonsPage() {
                     <Terminal className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                     Hackathon
                   </span>
+                  <span className="brutal-pill brutal-pill--yellow">
+                    {hack.eligibility === "college"
+                      ? "College Level"
+                      : "Open to All"}
+                  </span>
                 </div>
 
                 <h2 className="brutal-card__title">

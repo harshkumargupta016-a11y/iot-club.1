@@ -1,11 +1,6 @@
-import { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
 import type { HackathonTeamDto } from "@iot-club/shared";
 import { statusTone } from "../../../lib/status-tone";
-import {
-  MemberSearchPicker,
-  type MemberPickerOption,
-} from "../../../components/ui/MemberSearchPicker";
 import {
   Button,
   EmptyState,
@@ -53,40 +48,6 @@ export function TeamScreenshotPicker({
   );
 }
 
-export function HackathonInviteMemberPicker({
-  currentUserId,
-  inviteUserId,
-  onSelect,
-}: {
-  currentUserId: string | undefined;
-  inviteUserId: string;
-  onSelect: (id: string) => void;
-}) {
-  const [selected, setSelected] = useState<MemberPickerOption | null>(null);
-
-  useEffect(() => {
-    if (!inviteUserId) {
-      setSelected(null);
-    }
-  }, [inviteUserId]);
-
-  return (
-    <MemberSearchPicker
-      mode="single"
-      source="lookup"
-      lookupScope="hackathon_team"
-      excludeIds={currentUserId ? [currentUserId] : []}
-      label="Invite Registered Member / Participant"
-      selected={selected ? [selected] : []}
-      onChange={(next) => {
-        const picked = next[0] ?? null;
-        setSelected(picked);
-        onSelect(picked?.id ?? "");
-      }}
-    />
-  );
-}
-
 export function HackathonTeamRosterList({
   teams,
   myTeamId,
@@ -115,70 +76,87 @@ export function HackathonTeamRosterList({
 
   return (
     <div className="divide-y divide-line">
-      {teams.map((team) => (
-        <div key={team.id} className="space-y-2 py-3">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="font-semibold text-ink-primary">
-                {team.name}
-              </span>
-              <span className="font-mono text-xs text-ink-muted tabular-nums">
-                {team.memberCount} members
-              </span>
+      {teams.map((team) => {
+        const displayMembers =
+          team.roster.length > 0
+            ? team.roster
+            : team.members
+                .filter((m) => m.status === "active")
+                .map((m) => ({
+                  id: m.id,
+                  role: m.role,
+                  fullName: m.user?.fullName ?? m.userId,
+                  checkedIn: Boolean(m.checkedIn),
+                }));
+        const showMembers =
+          (isAdmin || team.id === myTeamId) && displayMembers.length > 0;
+
+        return (
+          <div key={team.id} className="space-y-2 py-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="font-semibold text-ink-primary">
+                  {team.name}
+                </span>
+                <span className="font-mono text-xs text-ink-muted tabular-nums">
+                  {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                {team.track ? (
+                  <StatusBadge tone="accent">{team.track}</StatusBadge>
+                ) : null}
+                {team.projectType ? (
+                  <StatusBadge tone="neutral">{team.projectType}</StatusBadge>
+                ) : null}
+                {team.needsPowerSocket && (isAdmin || team.id === myTeamId) ? (
+                  <StatusBadge tone="warning">Power Socket</StatusBadge>
+                ) : null}
+                <StatusBadge tone={statusTone(team.status)}>
+                  {team.status}
+                </StatusBadge>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-              {team.track ? (
-                <StatusBadge tone="accent">{team.track}</StatusBadge>
-              ) : null}
-              {team.projectType ? (
-                <StatusBadge tone="neutral">{team.projectType}</StatusBadge>
-              ) : null}
-              {team.needsPowerSocket && (isAdmin || team.id === myTeamId) ? (
-                <StatusBadge tone="warning">Power Socket</StatusBadge>
-              ) : null}
-              <StatusBadge tone={statusTone(team.status)}>
-                {team.status}
-              </StatusBadge>
-            </div>
-          </div>
-          {isAdmin && team.members.length > 0 ? (
-            <div className="space-y-1 rounded border border-line bg-subtle p-2">
-              <p className="text-xs font-medium text-ink-secondary">
-                Team Check-In
-              </p>
-              <div className="divide-y divide-line">
-                {team.members
-                  .filter((m) => m.status === "active")
-                  .map((member) => (
+            {showMembers ? (
+              <div className="space-y-1 rounded border border-line bg-subtle p-2">
+                <p className="text-xs font-medium text-ink-secondary">
+                  {isAdmin ? "Team Check-In" : "Team Members"}
+                </p>
+                <div className="divide-y divide-line">
+                  {displayMembers.map((member) => (
                     <div
                       key={member.id}
                       className="flex items-center justify-between gap-2 py-1 text-xs"
                     >
                       <span className="text-ink-primary">
-                        {member.user?.fullName ?? member.userId} (
-                        {member.role})
+                        {member.fullName} ({member.role})
                       </span>
-                      <Button
-                        size="sm"
-                        variant={member.checkedIn ? "secondary" : "primary"}
-                        loading={checkingInMemberId === member.id}
-                        onClick={() => {
-                          onCheckInMember(
-                            team.id,
-                            member.id,
-                            !member.checkedIn,
-                          );
-                        }}
-                      >
-                        {member.checkedIn ? "Present" : "Mark Present"}
-                      </Button>
+                      {isAdmin ? (
+                        <Button
+                          size="sm"
+                          variant={member.checkedIn ? "secondary" : "primary"}
+                          loading={checkingInMemberId === member.id}
+                          onClick={() => {
+                            onCheckInMember(
+                              team.id,
+                              member.id,
+                              !member.checkedIn,
+                            );
+                          }}
+                        >
+                          {member.checkedIn ? "Present" : "Mark Present"}
+                        </Button>
+                      ) : member.checkedIn ? (
+                        <StatusBadge tone="success">Present</StatusBadge>
+                      ) : null}
                     </div>
                   ))}
+                </div>
               </div>
-            </div>
-          ) : null}
-        </div>
-      ))}
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }

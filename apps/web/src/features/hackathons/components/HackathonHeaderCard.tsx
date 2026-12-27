@@ -7,14 +7,13 @@ import type {
 import { Calendar, Clock, MapPin, Users } from "lucide-react";
 import { formatDateTime } from "../../../lib/format-date";
 import { formatStatusLabel, statusTone } from "../../../lib/status-tone";
-import { CopyButton } from "../../../components/ui/CopyButton";
-import { RegisteredStatusButton } from "../../../components/ui/RegisteredStatusButton";
 import {
   Button,
   Card,
   Select,
   StatusBadge,
 } from "../../../components/ui/Primitives";
+import { HackathonMyTeamCard } from "./HackathonMyTeamCard";
 
 const HACKATHON_TRANSITIONS: Record<HackathonStatus, HackathonStatus[]> = {
   draft: ["upcoming", "registration_open", "cancelled", "archived"],
@@ -36,9 +35,7 @@ interface HackathonHeaderCardProps {
   onOpenDelete: () => void;
   onSelectPhase: (phase: HackathonStatus) => void;
   myTeam: HackathonTeamDto | undefined;
-  myInvitedTeams: HackathonTeamDto[];
-  acceptPending: boolean;
-  onAcceptInvite: (teamId: string) => void;
+  isRegistrationLocked?: boolean;
 }
 
 export function HackathonHeaderCard({
@@ -50,9 +47,7 @@ export function HackathonHeaderCard({
   onOpenDelete,
   onSelectPhase,
   myTeam,
-  myInvitedTeams,
-  acceptPending,
-  onAcceptInvite,
+  isRegistrationLocked = false,
 }: HackathonHeaderCardProps) {
   return (
     <>
@@ -72,6 +67,13 @@ export function HackathonHeaderCard({
               {formatStatusLabel(hackathon.status)}
             </StatusBadge>
             <StatusBadge tone="neutral">Hackathon</StatusBadge>
+            <StatusBadge
+              tone={hackathon.eligibility === "college" ? "info" : "success"}
+            >
+              {hackathon.eligibility === "college"
+                ? "College Level"
+                : "Open to All"}
+            </StatusBadge>
             {hackathon.requiresPayment && hackathon.feeAmount != null ? (
               <StatusBadge tone="accent">
                 <span className="tabular-nums">₹{hackathon.feeAmount}</span>
@@ -193,87 +195,14 @@ export function HackathonHeaderCard({
         </div>
       </Card>
 
-      {myTeam && myTeam.status === "registered" ? (
-        <Card className="flex flex-col gap-3 border-success-border bg-success-bg/30 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-semibold text-ink-primary">
-                Team Registered: {myTeam.name} ({myTeam.track})
-              </p>
-              <RegisteredStatusButton
-                size="sm"
-                requiresPayment={hackathon.requiresPayment}
-                paymentStatus={myTeam.paymentStatus}
-              />
-            </div>
-            {hackathon.requiresPayment && myTeam.utrNumber ? (
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-ink-secondary tabular-nums">
-                <span>UPI Reference Number: {myTeam.utrNumber}</span>
-                <CopyButton
-                  value={myTeam.utrNumber}
-                  label="Copy UPI Reference Number"
-                />
-              </div>
-            ) : null}
-            {hackathon.requiresPayment &&
-            myTeam.paymentStatus === "rejected" &&
-            myTeam.rejectionReason ? (
-              <p className="text-xs text-danger-text">
-                Rejection reason: {myTeam.rejectionReason}
-              </p>
-            ) : null}
-            <p className="text-xs text-ink-secondary">
-              {hackathon.requiresPayment
-                ? myTeam.paymentStatus === "confirmed"
-                  ? "Your team payment is confirmed. Submit your project before the submission deadline."
-                  : myTeam.paymentStatus === "rejected"
-                    ? "Your payment proof was rejected. Open the Teams tab to resubmit."
-                    : "Your team payment is under verification."
-                : "Your team is confirmed. Submit your project before the submission deadline."}
-            </p>
-            {hackathon.postRegistrationMessage &&
-            (!hackathon.requiresPayment ||
-              myTeam.paymentStatus === "confirmed") ? (
-              <p className="whitespace-pre-line text-xs font-medium text-ink-primary">
-                {hackathon.postRegistrationMessage}
-              </p>
-            ) : null}
-          </div>
-          {hackathon.rulesUrl ? (
-            <a
-              href={hackathon.rulesUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-medium text-accent-text hover:underline"
-            >
-              Review Official Rules
-            </a>
-          ) : null}
-        </Card>
-      ) : null}
-
-      {userRole !== undefined && !isStaff && myInvitedTeams.length > 0 ? (
-        <Card className="space-y-3 border-info-border bg-info-bg/40">
-          <h2 className="text-sm font-semibold text-ink-primary">
-            Pending Team Invitations
-          </h2>
-          {myInvitedTeams.map((t) => (
-            <div key={t.id} className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-ink-primary">
-                {t.name}
-              </span>
-              <Button
-                size="sm"
-                loading={acceptPending}
-                onClick={() => {
-                  onAcceptInvite(t.id);
-                }}
-              >
-                Accept Invite
-              </Button>
-            </div>
-          ))}
-        </Card>
+      {myTeam ? (
+        <HackathonMyTeamCard
+          team={myTeam}
+          requiresPayment={hackathon.requiresPayment}
+          postRegistrationMessage={hackathon.postRegistrationMessage}
+          rulesUrl={hackathon.rulesUrl}
+          isRegistrationLocked={isRegistrationLocked}
+        />
       ) : null}
     </>
   );
