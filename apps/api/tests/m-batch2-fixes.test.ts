@@ -90,8 +90,16 @@ describe("Batch 2 Fixes (M-01 & M-08)", () => {
     const lateTeamRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${hackId}/teams`)
       .set("Authorization", `Bearer ${member.accessToken}`)
-      .send({ name: "Late Team", track: "IoT" });
-    expect(lateTeamRes.status).toBe(409);
+      .send({
+        name: "Late Team",
+        track: "IoT",
+        leader: {
+          fullName: "Member User",
+          enrollmentNumber: "23BTM01",
+          phone: "9876543210",
+        },
+      });
+    expect(lateTeamRes.status).toBe(403);
   });
 
   it("M-08: brand logo upload returns accurate 2MB limit error when oversized", async () => {

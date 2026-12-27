@@ -186,6 +186,11 @@ describe("Hackathon Upcoming Status, Transitions, and Registration Gate", () => 
         name: "Early Birds",
         track: "Hardware",
         needsPowerSocket: false,
+        leader: {
+          fullName: "Upcoming Participant",
+          enrollmentNumber: "23BTUP01",
+          phone: "9876543210",
+        },
       });
     expect(createTeamRes.status).toBe(403);
     const errBody = createTeamRes.body as ApiErrorResponse;

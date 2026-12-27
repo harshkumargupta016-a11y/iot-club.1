@@ -91,13 +91,29 @@ describe("Hackathon Payments, Verification Queue & CSV Export", () => {
     await request(ctx.app)
       .post(`/api/v1/hackathons/${hack.id}/teams`)
       .set("Authorization", `Bearer ${core.accessToken}`)
-      .send({ name: "Core Team", track: "Embedded" })
+      .send({
+        name: "Core Team",
+        track: "Embedded",
+        leader: {
+          fullName: "Core Staff",
+          enrollmentNumber: "23BTCORE1",
+          phone: "9876543210",
+        },
+      })
       .expect(403);
 
     await request(ctx.app)
       .post(`/api/v1/hackathons/${hack.id}/teams`)
       .set("Authorization", `Bearer ${admin.accessToken}`)
-      .send({ name: "Admin Team", track: "Embedded" })
+      .send({
+        name: "Admin Team",
+        track: "Embedded",
+        leader: {
+          fullName: "Admin Staff",
+          enrollmentNumber: "23BTADM1",
+          phone: "9876543211",
+        },
+      })
       .expect(403);
   });
 
@@ -123,14 +139,30 @@ describe("Hackathon Payments, Verification Queue & CSV Export", () => {
     const t1Res = await request(ctx.app)
       .post(`/api/v1/hackathons/${hack.id}/teams`)
       .set("Authorization", `Bearer ${m1.accessToken}`)
-      .send({ name: "=FormulaTeam", track: "Embedded" })
+      .send({
+        name: "=FormulaTeam",
+        track: "Embedded",
+        leader: {
+          fullName: "Leader One",
+          enrollmentNumber: "23BTHP01",
+          phone: "9876543212",
+        },
+      })
       .expect(201);
     const team1 = (t1Res.body as { data: HackathonTeamDto }).data;
 
     const t2Res = await request(ctx.app)
       .post(`/api/v1/hackathons/${hack.id}/teams`)
       .set("Authorization", `Bearer ${m2.accessToken}`)
-      .send({ name: "Alpha Squad", track: "Embedded" })
+      .send({
+        name: "Alpha Squad",
+        track: "Embedded",
+        leader: {
+          fullName: "Leader Two",
+          enrollmentNumber: "23BTHP02",
+          phone: "9876543213",
+        },
+      })
       .expect(201);
     const team2 = (t2Res.body as { data: HackathonTeamDto }).data;
 
@@ -296,7 +328,15 @@ describe("Hackathon Payments, Verification Queue & CSV Export", () => {
     await request(ctx.app)
       .post(`/api/v1/hackathons/${hack.id}/teams`)
       .set("Authorization", `Bearer ${member.accessToken}`)
-      .send({ name: "Early Birds", track: "Embedded" })
+      .send({
+        name: "Early Birds",
+        track: "Embedded",
+        leader: {
+          fullName: "Early Member",
+          enrollmentNumber: "23BTEARLY1",
+          phone: "9876543214",
+        },
+      })
       .expect(403);
   });
 });

@@ -382,8 +382,8 @@ describe("Membership Applications, Whitelist & Participant Isolation API", () =>
       });
     expect(projectsBlocked.status).toBe(403);
 
-    // Participant CAN join/create hackathon teams and invite club members or participants by email
-    const member = await createUserAndLogin(ctx.app, {
+    // Participant CAN create hackathon teams with teammate roster entries
+    await createUserAndLogin(ctx.app, {
       fullName: "Club Member",
       email: "club-member@iot.edu",
     });
@@ -415,19 +415,25 @@ describe("Membership Applications, Whitelist & Participant Isolation API", () =>
     const teamRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${hackId}/teams`)
       .set("Authorization", `Bearer ${compBody.accessToken ?? ""}`)
-      .send({ name: "Hybrid Squad", track: "Embedded" });
+      .send({
+        name: "Hybrid Squad",
+        track: "Embedded",
+        leader: {
+          fullName: "Hackathon Guest",
+          enrollmentNumber: "23BTCOMP1",
+          phone: "9876543211",
+        },
+        roster: [
+          {
+            fullName: "Club Member",
+            enrollmentNumber: "23BTCSE001",
+            email: "club-member@iot.edu",
+            phone: "9876543210",
+          },
+        ],
+      });
     expect(teamRes.status).toBe(201);
-    const teamId = (teamRes.body as { data: { id: string } }).data.id;
-
-    const inviteByEmail = await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/invite`)
-      .set("Authorization", `Bearer ${compBody.accessToken ?? ""}`)
-      .send({ email: "club-member@iot.edu" });
-    expect(inviteByEmail.status).toBe(201);
-
-    const acceptRes = await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/accept`)
-      .set("Authorization", `Bearer ${member.accessToken}`);
-    expect(acceptRes.status).toBe(200);
+    const createdTeam = (teamRes.body as { data: { memberCount: number } }).data;
+    expect(createdTeam.memberCount).toBe(2);
   });
 });
