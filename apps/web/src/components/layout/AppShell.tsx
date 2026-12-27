@@ -12,6 +12,8 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Moon,
+  Sun,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -20,11 +22,36 @@ import { formatNavbarDisplayName } from "../../lib/format-name";
 import { StatusBadge } from "../ui/Primitives";
 import { getInitials, getVisibleSidebarSections } from "./app-nav-config";
 
+type DashboardTheme = "dark" | "light";
+const DASHBOARD_THEME_KEY = "iot-club-dash-theme";
+
+function readInitialTheme(): DashboardTheme {
+  try {
+    const saved = window.localStorage.getItem(DASHBOARD_THEME_KEY);
+    return saved === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<DashboardTheme>(readInitialTheme);
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next: DashboardTheme = prev === "dark" ? "light" : "dark";
+      try {
+        window.localStorage.setItem(DASHBOARD_THEME_KEY, next);
+      } catch {
+        // Ignore restricted storage
+      }
+      return next;
+    });
+  };
 
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -117,10 +144,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                     to={item.to}
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                      `flex min-h-11 lg:min-h-9 items-center gap-3 rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-150 ${
-                        isActive
-                          ? "border-line bg-accent-soft text-accent-text"
-                          : "border-transparent text-ink-secondary hover:bg-subtle hover:text-ink-primary"
+                      `dash-nav-item flex min-h-11 lg:min-h-9 items-center gap-3 px-3 py-2 text-sm font-medium ${
+                        isActive ? "dash-nav-item--active" : ""
                       }`
                     }
                   >
@@ -137,8 +162,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink-primary">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
+    <div
+      data-theme={theme}
+      className="dashboard-theme flex min-h-dvh flex-col bg-canvas text-ink-primary"
+    >
+      <header className="dashboard-theme__header sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
@@ -147,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 setMobileNavOpen(true);
               }}
               aria-label="Open navigation menu"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-line text-ink-primary hover:bg-subtle lg:hidden"
+              className="dash-btn dash-btn--secondary inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -155,14 +183,35 @@ export function AppShell({ children }: { children: ReactNode }) {
               to="/"
               className="flex min-w-0 items-center gap-2 font-semibold tracking-tight text-ink-primary"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent text-ink-inverse">
-                <Cpu className="h-4 w-4" aria-hidden="true" />
+              <span className="dash-logo-mark flex h-8 w-8 shrink-0 items-center justify-center">
+                <Cpu className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="truncate text-base">IoT Club</span>
             </Link>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
+              }
+              title={
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
+              }
+              className="dash-btn dash-btn--secondary inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center sm:min-h-9 sm:min-w-9"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
             {user ? (
               <div ref={userMenuRef} className="relative">
                 <button
@@ -175,7 +224,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onClick={() => {
                     setUserMenuOpen((prev) => !prev);
                   }}
-                  className="flex min-h-11 max-w-[210px] items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:max-w-xs"
+                  className="dash-user-pill flex min-h-11 max-w-[210px] items-center gap-2 px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:max-w-xs"
                 >
                   {user.avatar?.url ? (
                     <img
@@ -236,7 +285,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       type="button"
                       role="menuitem"
                       onClick={handleLogout}
-                      className="flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium text-danger-text hover:bg-danger-bg/50 focus-visible:bg-danger-bg/50 focus-visible:outline-none"
+                      className="dash-logout-item flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium"
                     >
                       <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>Log Out</span>
@@ -303,17 +352,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6">
-        <aside className="hidden w-60 shrink-0 lg:block">
-          <nav aria-label="Primary navigation" className="sticky top-22">
-            {renderNavSections()}
-          </nav>
-        </aside>
+      <div className="dashboard-theme__main flex w-full flex-1">
+        <div className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-6 sm:px-6">
+          <aside className="dashboard-theme__sidebar hidden w-60 shrink-0 p-3 lg:block">
+            <nav aria-label="Primary navigation">{renderNavSections()}</nav>
+          </aside>
 
-        <main className="min-w-0 flex-1">{children}</main>
+          <main className="min-w-0 flex-1">{children}</main>
+        </div>
       </div>
 
-      <footer className="border-t border-line bg-surface py-4">
+      <footer className="dashboard-theme__footer py-4">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 text-xs text-ink-muted sm:flex-row sm:items-center sm:px-6">
           <span>IoT Club - School Of Instrumentation</span>
         </div>

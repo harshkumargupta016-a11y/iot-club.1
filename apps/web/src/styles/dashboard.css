@@ -1,0 +1,264 @@
+/* ==========================================================================
+   dashboard.css — Scoped Pastel Neo-Brutalist Dashboard Theme (.dashboard-theme)
+   All colors resolve via --dash-* tokens defined in tokens.css.
+   ========================================================================== */
+
+.dashboard-theme {
+  background-color: var(--dash-bg-canvas);
+  color: var(--dash-text-primary);
+}
+
+/* ── Header, Sidebar & Grid Canvas ────────────────────────── */
+.dashboard-theme__header {
+  background-color: var(--dash-bg-surface);
+  border-bottom: 1.5px solid var(--dash-border);
+}
+
+.dashboard-theme__sidebar {
+  background-color: var(--dash-bg-sidebar);
+  border: 1.5px solid var(--dash-border);
+  border-radius: 8px;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-theme__sidebar {
+    position: sticky;
+    top: 5.5rem;
+    align-self: flex-start;
+    height: fit-content;
+    max-height: calc(100vh - 7rem);
+    overflow-y: auto;
+  }
+}
+
+.dashboard-theme__main {
+  background-color: var(--dash-bg-canvas);
+  background-image:
+    linear-gradient(to right, var(--dash-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--dash-grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dashboard-theme__footer {
+  background-color: var(--dash-bg-surface);
+  border-top: 1.5px solid var(--dash-border);
+}
+
+.dash-logo-mark {
+  color: var(--dash-text-primary);
+}
+
+.dash-user-pill {
+  background-color: var(--dash-bg-surface);
+  border: 1.5px solid var(--dash-border);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0px var(--dash-shadow-color);
+}
+
+.dash-logout-item {
+  color: var(--dash-danger-text-on-surface);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.dash-logout-item:hover,
+.dash-logout-item:focus-visible {
+  background-color: var(--dash-btn-danger-bg);
+  color: var(--dash-badge-ink);
+  outline: none;
+}
+
+.dash-nav-item {
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  color: var(--dash-text-secondary);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.dash-nav-item:hover {
+  background-color: var(--dash-bg-surface-muted);
+  color: var(--dash-text-primary);
+}
+
+.dash-nav-item--active {
+  background-color: var(--dash-nav-active-bg);
+  border: 1.5px solid var(--dash-border);
+  box-shadow: 2px 2px 0px var(--dash-shadow-color);
+  border-radius: 6px;
+  color: var(--dash-text-primary);
+  font-weight: 600;
+}
+
+.dash-nav-item--active:hover {
+  background-color: var(--dash-nav-active-bg);
+}
+
+/* ── Top-Level Cards & Nested Sub-Panels ──────────────────── */
+.dash-card {
+  background-color: var(--dash-bg-surface);
+  border: 1.5px solid var(--dash-border);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0px var(--dash-shadow-color);
+}
+
+.dash-subpanel {
+  background-color: var(--dash-bg-surface-muted);
+  border: 1.5px solid var(--dash-border-subtle);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+/* ── Neo-Brutalist Buttons ────────────────────────────────── */
+.dash-btn {
+  border: 1.5px solid var(--dash-border);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0px var(--dash-shadow-color);
+  font-weight: 600;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 140ms ease;
+}
+
+.dash-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px var(--dash-shadow-color);
+}
+
+.dash-btn:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0.5px 0.5px 0px var(--dash-shadow-color);
+}
+
+.dash-btn:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+  transform: none;
+}
+
+.dash-btn--primary {
+  background-color: var(--dash-btn-primary-bg);
+  color: var(--dash-btn-primary-text);
+}
+
+.dash-btn--primary:hover:not(:disabled) {
+  background-color: var(--dash-btn-primary-hover);
+}
+
+.dash-btn--secondary {
+  background-color: var(--dash-btn-neutral-bg);
+  color: var(--dash-text-primary);
+}
+
+.dash-btn--utility {
+  background-color: var(--dash-btn-secondary-bg);
+  color: var(--dash-btn-secondary-text);
+}
+
+.dash-btn--danger {
+  background-color: var(--dash-btn-danger-bg);
+  color: var(--dash-badge-ink);
+}
+
+.dash-btn--ghost {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--dash-text-secondary);
+}
+
+.dash-btn--ghost:hover:not(:disabled) {
+  background-color: var(--dash-bg-surface-muted);
+  border-color: var(--dash-border-subtle);
+  color: var(--dash-text-primary);
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Inputs, Textareas & Native Selects ───────────────────── */
+.dash-input,
+.dash-select {
+  background-color: var(--dash-input-bg);
+  border: 1.5px solid var(--dash-border);
+  border-radius: 6px;
+  color: var(--dash-text-primary);
+}
+
+.dash-input:focus-visible,
+.dash-select:focus-visible {
+  outline: 2px solid var(--dash-btn-primary-bg);
+  outline-offset: 2px;
+}
+
+.dash-select option {
+  background-color: var(--dash-bg-surface);
+  color: var(--dash-text-primary);
+}
+
+/* ── Semantic Pastel Badges ───────────────────────────────── */
+.dash-badge {
+  border: 1px solid var(--dash-border);
+  border-radius: 4px;
+  color: var(--dash-badge-ink);
+  font-weight: 600;
+}
+
+.dash-badge--neutral {
+  background-color: var(--dash-badge-neutral);
+  color: var(--dash-badge-neutral-text);
+}
+
+.dash-badge--accent,
+.dash-badge--success {
+  background-color: var(--dash-badge-success);
+}
+
+.dash-badge--info {
+  background-color: var(--dash-badge-category);
+}
+
+.dash-badge--warning {
+  background-color: var(--dash-badge-highlight);
+}
+
+.dash-badge--danger {
+  background-color: var(--dash-btn-danger-bg);
+}
+
+/* ── Modals & Tables Inside Dashboard ─────────────────────── */
+.dashboard-theme .modal-scrim {
+  background-color: var(--dash-scrim);
+}
+
+.dashboard-theme .modal-panel {
+  background-color: var(--dash-bg-surface);
+  border: 2px solid var(--dash-border);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0px var(--dash-shadow-color);
+}
+
+.dashboard-theme table thead th {
+  background-color: var(--dash-bg-surface-muted);
+  border-bottom: 1.5px solid var(--dash-border);
+  color: var(--dash-text-primary);
+}
+
+.dashboard-theme table tbody tr {
+  border-bottom: 1px solid var(--dash-border-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-btn,
+  .dash-nav-item {
+    transition: none;
+  }
+  .dash-btn:hover:not(:disabled),
+  .dash-btn:active:not(:disabled) {
+    transform: none;
+    box-shadow: 2px 2px 0px var(--dash-shadow-color);
+  }
+}

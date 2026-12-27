@@ -210,4 +210,20 @@ describe("AppShell navigation, navbar dropdown, and footer", () => {
     await user.click(screen.getByRole("menuitem", { name: /log out/i }));
     expect(logoutMock).toHaveBeenCalledTimes(1);
   });
+
+  it("defaults dashboard theme to dark and toggles between dark and light mode", async () => {
+    const user = userEvent.setup();
+    renderShell("admin");
+
+    const themeRoot = document.querySelector(".dashboard-theme");
+    expect(themeRoot).toHaveAttribute("data-theme", "dark");
+
+    const toggle = screen.getByRole("button", { name: /switch to light mode/i });
+    await user.click(toggle);
+
+    expect(themeRoot).toHaveAttribute("data-theme", "light");
+    expect(
+      screen.getByRole("button", { name: /switch to dark mode/i }),
+    ).toBeInTheDocument();
+  });
 });

@@ -13,12 +13,13 @@ export function buttonClasses({
 } = {}): string {
   const variantClasses: Record<ButtonVariant, string> = {
     primary:
-      "bg-accent text-ink-inverse hover:bg-accent-hover border border-transparent",
-    secondary: "bg-surface text-ink-primary border border-line hover:bg-subtle",
+      "dash-btn dash-btn--primary bg-accent text-ink-inverse hover:bg-accent-hover border border-transparent",
+    secondary:
+      "dash-btn dash-btn--secondary bg-surface text-ink-primary border border-line hover:bg-subtle",
     danger:
-      "bg-danger-bg text-danger-text border border-danger-border hover:opacity-90",
+      "dash-btn dash-btn--danger bg-danger-bg text-danger-text border border-danger-border hover:opacity-90",
     ghost:
-      "bg-transparent text-ink-secondary border border-transparent hover:bg-subtle hover:text-ink-primary",
+      "dash-btn dash-btn--ghost bg-transparent text-ink-secondary border border-transparent hover:bg-subtle hover:text-ink-primary",
   };
 
   const sizeClasses =
