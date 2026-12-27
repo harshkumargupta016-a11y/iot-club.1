@@ -94,7 +94,7 @@ export function HackTheThingsProblemsSection({
   return (
     <section
       id="problem-statements"
-      className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6"
+      className="mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-6"
     >
       <div className="mb-8 space-y-2 text-center">
         <p className="htt-mono htt-problems__eyebrow text-xs font-bold uppercase tracking-[0.18em] sm:text-sm">

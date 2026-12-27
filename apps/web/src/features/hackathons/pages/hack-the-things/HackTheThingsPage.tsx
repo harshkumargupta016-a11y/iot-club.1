@@ -224,9 +224,8 @@ export function HackTheThingsPage() {
                   handleRegister(track);
                 }}
               />
+              <HackTheThingsDetails hackathon={hackathon} />
             </div>
-
-            <HackTheThingsDetails hackathon={hackathon} />
           </>
         )}
       </main>

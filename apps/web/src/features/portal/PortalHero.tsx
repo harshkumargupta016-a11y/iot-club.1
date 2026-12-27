@@ -212,17 +212,17 @@ export function PortalHero({
                 <span className="portal-hero__title-bottom">{titleBottom}</span>
               </h1>
             </div>
+
+            <div className="portal-torn-edge" aria-hidden="true">
+              <img
+                src={tornPageImg}
+                alt=""
+                className="portal-torn-edge__img"
+                draggable={false}
+              />
+            </div>
           </>
         )}
-
-        <div className="portal-torn-edge" aria-hidden="true">
-          <img
-            src={tornPageImg}
-            alt=""
-            className="portal-torn-edge__img"
-            draggable={false}
-          />
-        </div>
       </div>
     </section>
   );
