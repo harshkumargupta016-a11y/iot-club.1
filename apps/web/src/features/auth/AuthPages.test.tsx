@@ -80,11 +80,11 @@ describe("AuthLayout and Unified Tabbed AuthPage", () => {
       },
       {
         path: "/register",
-        heading: /create member account/i,
+        heading: /club member sign up/i,
       },
       {
         path: "/register-participant",
-        heading: /event & hackathon pass/i,
+        heading: /participant account/i,
       },
       {
         path: "/forgot-password",
@@ -126,11 +126,13 @@ describe("AuthLayout and Unified Tabbed AuthPage", () => {
       .mockRejectedValue(new Error("Invalid email or password"));
     renderAuthRoute("/login?next=%2Fdashboard%2Fhackathons%2F123", loginSpy);
 
-    const signInTab = screen.getByRole("tab", { name: /sign in/i });
+    const signInTab = screen.getByRole("tab", { name: /^sign in$/i });
     const participantTab = screen.getByRole("tab", {
-      name: /participant pass/i,
+      name: /^participant$/i,
     });
-    const memberTab = screen.getByRole("tab", { name: /club member/i });
+    const memberTab = screen.getByRole("tab", { name: /^club member$/i });
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getByText(/^sign up$/i)).toBeInTheDocument();
 
     expect(signInTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("current-location")).toHaveTextContent(
@@ -163,12 +165,21 @@ describe("AuthLayout and Unified Tabbed AuthPage", () => {
       screen.queryByText(/unable to sign in\. please try again\./i),
     ).not.toBeInTheDocument();
 
-    // Switch to Club Member tab
+    // Switch to Club Member tab and test inline switch link back to Participant
     await user.click(memberTab);
     expect(memberTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("current-location")).toHaveTextContent(
       "/register?next=%2Fdashboard%2Fhackathons%2F123",
     );
+
+    const inlineParticipantBtn = screen.getByRole("button", {
+      name: /^participant$/i,
+    });
+    await user.click(inlineParticipantBtn);
+    expect(participantTab).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByText(/for hackathons, only the team leader needs an account/i),
+    ).toBeInTheDocument();
 
     // Switch back to Sign In and verify typed email was preserved
     await user.click(signInTab);

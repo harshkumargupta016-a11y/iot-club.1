@@ -64,23 +64,23 @@ const AUTH_TABS: readonly AuthTabConfig[] = [
     path: "/login",
     heading: "Sign In",
     subtitle:
-      "Access your IoT Club workspace, event registrations, or hackathon dashboard.",
+      "Already have an account? Sign in as a club member or event participant.",
   },
   {
     id: "participant",
-    label: "Participant Pass",
+    label: "Participant",
     path: "/register-participant",
-    heading: "Event & Hackathon Pass",
+    heading: "Participant Account",
     subtitle:
-      "For visitors and non-members joining club sessions, competitions, or hackathons. No club membership approval required.",
+      "Not a club member? Sign up here to register for events or register a hackathon team.",
   },
   {
     id: "member",
     label: "Club Member",
     path: "/register",
-    heading: "Create Member Account",
+    heading: "Club Member Sign Up",
     subtitle:
-      "Registration is open to club applicants whose email has been approved by an admin.",
+      "Joining the IoT Club? Create a member account to join projects, earn points, and access the workspace.",
   },
 ];
 
@@ -267,6 +267,7 @@ export function AuthPage() {
         aria-label="Authentication mode"
         className="portal-auth-tabs"
       >
+        <div className="portal-auth-tabs__group-header">Sign Up</div>
         {AUTH_TABS.map((tab, index) => {
           const isSelected = tab.id === activeTab;
           return (
@@ -281,7 +282,7 @@ export function AuthPage() {
               aria-selected={isSelected}
               aria-controls={`auth-panel-${tab.id}`}
               tabIndex={isSelected ? 0 : -1}
-              className="portal-auth-tab"
+              className={`portal-auth-tab portal-auth-tab--${tab.id}`}
               onClick={() => {
                 selectTab(tab);
               }}
@@ -302,6 +303,27 @@ export function AuthPage() {
         <p className="portal-auth-card__subtitle">
           {currentTabConfig?.subtitle}
         </p>
+        {activeTab === "participant" ? (
+          <p className="portal-auth-card__note">
+            For hackathons, only the team leader needs an account.
+          </p>
+        ) : null}
+        {activeTab === "member" ? (
+          <p className="portal-auth-card__note">
+            Only registering for an event or hackathon? Use the{" "}
+            <button
+              type="button"
+              className="portal-auth-card__switch-btn"
+              onClick={() => {
+                const participantTab = AUTH_TABS[1];
+                if (participantTab) selectTab(participantTab);
+              }}
+            >
+              Participant
+            </button>{" "}
+            tab instead.
+          </p>
+        ) : null}
       </div>
 
       {activeTab === "member" && inviteQuery.data ? (
