@@ -129,6 +129,11 @@ const PublicHackathonDetailPage = lazy(() =>
     default: m.PublicHackathonDetailPage,
   })),
 );
+const PublicHackathonRegisterPage = lazy(() =>
+  import("./features/portal/PublicHackathonRegisterPage").then((m) => ({
+    default: m.PublicHackathonRegisterPage,
+  })),
+);
 const PublicHackathonsPage = lazy(() =>
   import("./features/portal/PublicHackathonsPage").then((m) => ({
     default: m.PublicHackathonsPage,
@@ -248,13 +253,22 @@ function AppRoutes() {
       <Route path="/events" element={<PublicEventsPage />} />
       <Route path="/events/hack-the-things" element={<HackTheThingsPage />} />
       <Route path="/events/:slug" element={<PublicEventDetailPage />} />
+      <Route
+        path="/events/:slug/register"
+        element={<PublicHackathonRegisterPage />}
+      />
       <Route path="/hackathons" element={<PublicHackathonsPage />} />
       <Route path="/hackathons/:id" element={<PublicHackathonDetailPage />} />
+      <Route
+        path="/hackathons/:id/register"
+        element={<PublicHackathonRegisterPage />}
+      />
       <Route path="/projects" element={<PublicProjectsPage />} />
       <Route path="/projects/:id" element={<PublicProjectDetailPage />} />
 
       {/* Auth Pages (No Sidebar, Retro/Neo-Brutalist Shell) */}
       <Route element={<AuthLayout />}>
+        <Route path="/auth" element={<AuthPage />} />
         <Route path="/login" element={<AuthPage />} />
         <Route path="/register" element={<AuthPage />} />
         <Route path="/register-participant" element={<AuthPage />} />

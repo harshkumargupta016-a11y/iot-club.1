@@ -8,7 +8,6 @@ import {
   LoadingSkeleton,
 } from "../../../../components/ui/Primitives";
 import { ApiClientError, apiRequest } from "../../../../lib/api-client";
-import { useAuth } from "../../../../lib/auth-store";
 import type { HackathonDetailResponse } from "../../../shared/query-types";
 import { HackTheThingsDetails } from "./HackTheThingsDetails";
 import {
@@ -40,7 +39,6 @@ function computeCountdown(
 
 export function HackTheThingsPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const homeConfigQuery = useQuery({
     queryKey: ["public-home-config"],
@@ -94,23 +92,11 @@ export function HackTheThingsPage() {
   );
 
   const handleRegister = (track?: string) => {
-    if (!user) {
-      void navigate(
-        `/login?next=${encodeURIComponent("/events/hack-the-things")}`,
-      );
-      return;
-    }
-    if (hackathon?.id) {
-      const suffix = track ? `?track=${encodeURIComponent(track)}` : "";
-      void navigate(`/dashboard/hackathons/${hackathon.id}${suffix}`);
-      return;
-    }
-    void navigate("/hackathons");
+    const suffix = track ? `?track=${encodeURIComponent(track)}` : "";
+    void navigate(`/events/hack-the-things/register${suffix}`);
   };
 
-  const registerTo = hackathon?.id
-    ? `/register-participant?returnTo=${encodeURIComponent(`/dashboard/hackathons/${hackathon.id}`)}`
-    : "/register-participant";
+  const registerTo = "/events/hack-the-things/register";
 
   const isNotFound =
     hackathonQuery.isError &&

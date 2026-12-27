@@ -9,7 +9,17 @@ import type { HackathonDetailResponse } from "../shared/query-types";
 import { HackathonMyTeamCard } from "../hackathons/components/HackathonMyTeamCard";
 import { PublicPortalShell } from "./PublicPortalShell";
 
-export function PublicHackathonDetailPage() {
+function formatStatusTitleCase(status: string): string {
+  return status
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+export function PublicHackathonDetailPage({
+  preloadedData,
+}: {
+  preloadedData?: HackathonDetailResponse;
+} = {}) {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
 
@@ -18,10 +28,11 @@ export function PublicHackathonDetailPage() {
     queryFn: async () =>
       (await apiRequest<HackathonDetailResponse>(`/hackathons/${id ?? ""}`))
         .data,
-    enabled: Boolean(id),
+    enabled: Boolean(id) && !preloadedData,
   });
 
-  const data = detailQuery.data;
+  const data = preloadedData ?? detailQuery.data;
+  const isCoreOrAdmin = user?.role === "core" || user?.role === "admin";
   const myTeam =
     user && data
       ? data.teams.find(
@@ -32,47 +43,64 @@ export function PublicHackathonDetailPage() {
             ),
         )
       : undefined;
-  const isRegistrationLocked = Boolean(
+  const isUpcoming = data?.hackathon.status === "upcoming";
+  const isPastDeadline = Boolean(
     data &&
-      (data.hackathon.status !== "registration_open" ||
-        Date.now() > new Date(data.hackathon.registrationClosesAt).getTime()),
+      Date.now() > new Date(data.hackathon.registrationClosesAt).getTime(),
   );
+  const isRegistrationOpen = Boolean(
+    data && data.hackathon.status === "registration_open" && !isPastDeadline,
+  );
+  const isRegistrationLocked = !isRegistrationOpen;
+  const registerPath = data
+    ? `/events/${encodeURIComponent(data.hackathon.slug)}/register`
+    : "";
 
   return (
     <PublicPortalShell
       activeRoute="hackathons"
       eyebrow={
         data
-          ? data.hackathon.status.replace(/_/g, " ").toUpperCase()
-          : "HACKATHON"
+          ? formatStatusTitleCase(data.hackathon.status)
+          : "Hackathon"
       }
       title={data?.hackathon.title ?? "Hackathon Details"}
       subtitle={
         data
-          ? `Team size ${data.hackathon.minTeamSize}-${data.hackathon.maxTeamSize} - Submission deadline ${formatDateTime(data.hackathon.submissionDeadline)}`
+          ? `Team size ${data.hackathon.minTeamSize}–${data.hackathon.maxTeamSize} · Submission deadline ${formatDateTime(data.hackathon.submissionDeadline)}`
           : "Loading hackathon brief, judging rubric, and registered teams..."
       }
       heroTone="dark"
       heroAction={
-        user ? (
-          <Link to={`/dashboard/hackathons/${id ?? ""}`} className="brutal-btn">
-            Open in Dashboard
-          </Link>
-        ) : data?.hackathon.status === "upcoming" ? (
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            className="brutal-btn cursor-not-allowed opacity-70 tabular-nums"
-          >
-            Opens {formatDateTime(data.hackathon.registrationOpensAt)}
-          </button>
-        ) : data?.hackathon.status === "registration_open" &&
-          new Date(data.hackathon.registrationClosesAt).getTime() >
-            Date.now() ? (
-          <Link to="/register-participant" className="brutal-btn">
-            Create Participant Pass
-          </Link>
+        data ? (
+          isCoreOrAdmin ? (
+            <Link
+              to={`/dashboard/hackathons/${data.hackathon.id}`}
+              className="brutal-btn"
+            >
+              Manage in Dashboard
+            </Link>
+          ) : myTeam ? (
+            <Link
+              to={`/dashboard/hackathons/${data.hackathon.id}`}
+              className="brutal-btn"
+            >
+              Open in Dashboard
+            </Link>
+          ) : isUpcoming ? (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="brutal-btn cursor-not-allowed opacity-70 tabular-nums"
+            >
+              Opens {formatDateTime(data.hackathon.registrationOpensAt)}
+            </button>
+          ) : isRegistrationOpen ? (
+            <Link to={registerPath} className="brutal-btn">
+              Register Team
+            </Link>
+          ) : undefined
         ) : undefined
       }
     >
@@ -104,19 +132,39 @@ export function PublicHackathonDetailPage() {
                 postRegistrationMessage={data.hackathon.postRegistrationMessage}
                 rulesUrl={data.hackathon.rulesUrl}
                 isRegistrationLocked={isRegistrationLocked}
+                editTo={registerPath}
+                editLabel="Edit Team"
                 actionTo={`/dashboard/hackathons/${data.hackathon.id}`}
-                actionLabel="Manage in Dashboard"
+                actionLabel="Open in Dashboard"
+                variant="portal"
               />
             ) : null}
-            <article className="brutal-card brutal-card--white">
+            <article className="brutal-card brutal-card--white space-y-4">
+              {data.hackathon.banner?.url ? (
+                <img
+                  src={data.hackathon.banner.url}
+                  alt={data.hackathon.banner.alt ?? data.hackathon.title}
+                  className="aspect-video w-full rounded border-2 border-dark object-cover"
+                />
+              ) : null}
               <div className="brutal-card__badges">
                 <span className="brutal-pill brutal-pill--yellow">
-                  {data.hackathon.status.replace(/_/g, " ")}
+                  {formatStatusTitleCase(data.hackathon.status)}
                 </span>
+                <span className="brutal-pill">Hackathon</span>
                 <span className="brutal-pill">
                   {data.hackathon.eligibility === "college"
                     ? "College Level"
                     : "Open to All"}
+                </span>
+                <span className="brutal-pill tabular-nums">
+                  Team Size {data.hackathon.minTeamSize}–
+                  {data.hackathon.maxTeamSize}
+                </span>
+                <span className="brutal-pill tabular-nums">
+                  {data.hackathon.requiresPayment && data.hackathon.feeAmount
+                    ? `₹${data.hackathon.feeAmount}`
+                    : "Free Entry"}
                 </span>
               </div>
               <h2 className="brutal-card__title">Overview</h2>
@@ -305,62 +353,79 @@ export function PublicHackathonDetailPage() {
                   <span>Ends: {formatDateTime(data.hackathon.endsAt)}</span>
                 </div>
                 <div className="brutal-card__meta-row">
+                  <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Closes: {formatDateTime(data.hackathon.registrationClosesAt)}
+                  </span>
+                </div>
+                <div className="brutal-card__meta-row">
                   <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
-                    Team size: {data.hackathon.minTeamSize}-
+                    Team size: {data.hackathon.minTeamSize}–
                     {data.hackathon.maxTeamSize}
                   </span>
                 </div>
               </div>
 
-              {user ? (
-                <Link
-                  to={`/dashboard/hackathons/${data.hackathon.id}`}
-                  className="brutal-btn"
-                >
-                  Open in Dashboard
-                </Link>
-              ) : data.hackathon.status === "upcoming" ? (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    className="brutal-btn w-full cursor-not-allowed opacity-70 tabular-nums"
-                  >
-                    Opens {formatDateTime(data.hackathon.registrationOpensAt)}
-                  </button>
+              {isCoreOrAdmin ? (
+                <div className="space-y-3">
+                  <p className="rounded border-2 border-dark bg-surface p-3 font-mono text-xs text-ink-secondary">
+                    Admin and core staff manage hackathons and cannot register
+                    as participants.
+                  </p>
                   <Link
-                    to="/login"
-                    className="brutal-btn brutal-btn--secondary w-full"
-                  >
-                    Member / Participant Sign In
-                  </Link>
-                </div>
-              ) : data.hackathon.status === "registration_open" &&
-                new Date(data.hackathon.registrationClosesAt).getTime() >
-                  Date.now() ? (
-                <div className="space-y-2">
-                  <Link
-                    to="/register-participant"
+                    to={`/dashboard/hackathons/${data.hackathon.id}`}
                     className="brutal-btn w-full"
                   >
-                    Join as Participant
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="brutal-btn brutal-btn--secondary w-full"
-                  >
-                    Member / Participant Sign In
+                    Manage in Dashboard
                   </Link>
                 </div>
-              ) : (
-                <Link
-                  to="/login"
-                  className="brutal-btn brutal-btn--secondary w-full"
+              ) : myTeam ? (
+                <div className="space-y-2">
+                  {!isRegistrationLocked &&
+                  myTeam.paymentStatus !== "confirmed" ? (
+                    <Link
+                      to={registerPath}
+                      className="brutal-btn w-full"
+                    >
+                      Edit Team
+                    </Link>
+                  ) : null}
+                  <Link
+                    to={`/dashboard/hackathons/${data.hackathon.id}`}
+                    className="brutal-btn brutal-btn--secondary w-full"
+                  >
+                    Open in Dashboard
+                  </Link>
+                </div>
+              ) : isUpcoming ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="brutal-btn w-full cursor-not-allowed opacity-70 tabular-nums"
                 >
-                  Member / Participant Sign In
-                </Link>
+                  Opens {formatDateTime(data.hackathon.registrationOpensAt)}
+                </button>
+              ) : isRegistrationOpen ? (
+                user ? (
+                  <Link to={registerPath} className="brutal-btn w-full">
+                    Register Team
+                  </Link>
+                ) : (
+                  <div className="space-y-2">
+                    <Link to={registerPath} className="brutal-btn w-full">
+                      Register Team
+                    </Link>
+                    <p className="font-mono text-xs text-ink-secondary">
+                      Only the team leader needs an account.
+                    </p>
+                  </div>
+                )
+              ) : (
+                <p className="rounded border-2 border-dark bg-surface p-3 font-mono text-xs font-bold">
+                  Registration Closed
+                </p>
               )}
             </div>
 

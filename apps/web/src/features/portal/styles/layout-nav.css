@@ -11,6 +11,10 @@
   padding: 0 46px;
 }
 
+.portal-header--subpage {
+  position: absolute;
+}
+
 .portal-nav {
   max-width: 1188px;
   margin: 0 auto;

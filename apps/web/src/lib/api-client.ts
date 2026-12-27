@@ -41,7 +41,15 @@ export function toApiErrorState(
   fallbackMessage = "Request failed.",
 ): ApiErrorState {
   if (err instanceof ApiClientError) {
-    return { message: err.message, requestId: err.requestId };
+    const firstDetail = err.details?.[0];
+    const detailText = firstDetail
+      ? `${firstDetail.field ? `${firstDetail.field}: ` : ""}${firstDetail.message}`
+      : undefined;
+    const message =
+      detailText && !err.message.includes(detailText)
+        ? `${err.message} (${detailText})`
+        : err.message;
+    return { message, requestId: err.requestId };
   }
   return { message: fallbackMessage };
 }

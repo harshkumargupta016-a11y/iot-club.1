@@ -1,4 +1,4 @@
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   OBJECT_ID_REGEX,
@@ -27,6 +27,7 @@ import {
 import { RegisteredStatusButton } from "../../components/ui/RegisteredStatusButton";
 import { EventBannerMedia } from "../../components/media/MediaPlaceholders";
 import { PublicPortalShell } from "./PublicPortalShell";
+import { PublicHackathonDetailPage } from "./PublicHackathonDetailPage";
 import {
   PublicEventPaymentInfo,
   RegistrationPaymentStatusCard,
@@ -85,16 +86,18 @@ export function PublicEventDetailPage() {
 
   if (!isObjectId && eventQuery.isError && hackathonFallbackQuery.data) {
     return (
-      <Navigate
-        to={`/hackathons/${hackathonFallbackQuery.data.hackathon.id}`}
-        replace
-      />
+      <PublicHackathonDetailPage preloadedData={hackathonFallbackQuery.data} />
     );
   }
 
-  const loadError = eventQuery.isError
-    ? toApiErrorState(eventQuery.error, "Event could not be loaded.")
-    : null;
+  const isLoading =
+    eventQuery.isLoading ||
+    (!isObjectId && eventQuery.isError && hackathonFallbackQuery.isLoading);
+
+  const loadError =
+    eventQuery.isError && !isLoading
+      ? toApiErrorState(eventQuery.error, "Event could not be loaded.")
+      : null;
 
   return (
     <PublicPortalShell
@@ -123,7 +126,7 @@ export function PublicEventDetailPage() {
         Back to Events Calendar
       </Link>
 
-      {eventQuery.isLoading ? (
+      {isLoading ? (
         <LoadingSkeleton rows={5} />
       ) : loadError ? (
         <ErrorBanner
