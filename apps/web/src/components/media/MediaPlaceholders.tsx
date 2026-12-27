@@ -1,9 +1,15 @@
-import type { EventDto, EventType, ProjectDto } from "@iot-club/shared";
+import type {
+  EventDto,
+  EventType,
+  HackathonDto,
+  ProjectDto,
+} from "@iot-club/shared";
 import {
   Calendar,
   CircuitBoard,
   Cpu,
   Mic,
+  Terminal,
   Trophy,
   Users,
   Wrench,
@@ -141,6 +147,67 @@ export function ProjectCoverMedia({
       <span className="font-mono text-xs font-semibold uppercase tracking-wider">
         {label}
       </span>
+    </div>
+  );
+}
+
+export function HackathonBannerMedia({
+  hackathon,
+  variant = "dashboard",
+  className = "",
+}: {
+  hackathon: Pick<
+    HackathonDto,
+    "title" | "banner" | "minTeamSize" | "maxTeamSize"
+  >;
+  variant?: "dashboard" | "portal";
+  className?: string;
+}) {
+  if (hackathon.banner?.url) {
+    const baseClass =
+      variant === "portal"
+        ? "brutal-card__media block aspect-[16/9] w-full object-cover"
+        : "block aspect-[16/9] w-full rounded-md border border-line object-cover";
+    return (
+      <img
+        src={hackathon.banner.url}
+        alt={hackathon.banner.alt || hackathon.title}
+        loading="lazy"
+        className={`${baseClass} ${className}`.trim()}
+      />
+    );
+  }
+
+  const teamLabel = `Team ${hackathon.minTeamSize}-${hackathon.maxTeamSize}`;
+
+  if (variant === "portal") {
+    return (
+      <div
+        className={`portal-media-placeholder portal-media-placeholder--competition ${className}`.trim()}
+      >
+        <Terminal className="h-7 w-7 shrink-0" aria-hidden="true" />
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="portal-media-placeholder__tag">Hackathon</span>
+          <span className="portal-media-placeholder__sub">{teamLabel}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-md border border-line bg-subtle p-4 text-center text-ink-secondary ${className}`.trim()}
+    >
+      <Terminal
+        className="h-7 w-7 shrink-0 text-accent-text"
+        aria-hidden="true"
+      />
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary">
+          Hackathon
+        </span>
+        <span className="text-xs text-ink-muted">· {teamLabel}</span>
+      </div>
     </div>
   );
 }
