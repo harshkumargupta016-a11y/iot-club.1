@@ -6,7 +6,7 @@ import {
   type HackathonDto,
   type HackathonStatus,
 } from "@iot-club/shared";
-import { Calendar, MapPin, Plus, Terminal } from "lucide-react";
+import { Calendar, MapPin, Plus, Users } from "lucide-react";
 import { ApiClientError, apiRequest } from "../../lib/api-client";
 import { useAuth } from "../../lib/auth-store";
 import { formatDateTime } from "../../lib/format-date";
@@ -26,6 +26,23 @@ import {
   HackathonFormModal,
   type HackathonFormPayload,
 } from "./components/HackathonFormModal";
+
+function getRegistrationStateLabel(hack: HackathonDto): string {
+  const now = Date.now();
+  const opensMs = new Date(hack.registrationOpensAt).getTime();
+  const closesMs = new Date(hack.registrationClosesAt).getTime();
+
+  if (hack.status === "upcoming" || (!Number.isNaN(opensMs) && now < opensMs)) {
+    return `Opens ${formatDateTime(hack.registrationOpensAt)}`;
+  }
+  if (
+    hack.status === "registration_open" &&
+    (Number.isNaN(closesMs) || now <= closesMs)
+  ) {
+    return "Open";
+  }
+  return "Closed";
+}
 
 export function HackathonsPage() {
   const { user } = useAuth();
@@ -157,50 +174,94 @@ export function HackathonsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredHackathons.map((hack) => (
-            <Card key={hack.id} className="flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
+            <Card
+              key={hack.id}
+              className="flex h-full flex-col justify-between gap-4 hover:border-line-strong"
+            >
+              <div className="space-y-3">
+                {hack.banner?.url ? (
+                  <img
+                    src={hack.banner.url}
+                    alt={hack.banner.alt || hack.title}
+                    loading="lazy"
+                    className="block aspect-video w-full rounded-md border border-line object-cover"
+                  />
+                ) : null}
+
+                <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone={statusTone(hack.status)}>
                     {formatStatusLabel(hack.status)}
                   </StatusBadge>
-                  <Terminal
-                    className="h-4 w-4 text-ink-muted"
-                    aria-hidden="true"
-                  />
+                  <StatusBadge tone="neutral">Hackathon</StatusBadge>
+                  <StatusBadge tone="neutral">
+                    <span className="tabular-nums">
+                      Team {hack.minTeamSize}&ndash;{hack.maxTeamSize}
+                    </span>
+                  </StatusBadge>
+                  {hack.requiresPayment && hack.feeAmount != null ? (
+                    <StatusBadge tone="accent">
+                      <span className="tabular-nums">₹{hack.feeAmount}</span>
+                    </StatusBadge>
+                  ) : (
+                    <StatusBadge tone="neutral">Free Entry</StatusBadge>
+                  )}
                 </div>
-                <h2 className="text-lg font-semibold text-ink-primary">
+
+                <div>
+                  <h2 className="text-lg font-semibold text-ink-primary">
+                    <Link
+                      to={`/dashboard/hackathons/${hack.id}`}
+                      className="hover:text-accent-text hover:underline"
+                    >
+                      {hack.title}
+                    </Link>
+                  </h2>
+                  <p className="mt-1 line-clamp-2 text-sm text-ink-secondary">
+                    {hack.description}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-auto space-y-2 border-t border-line pt-3 text-xs text-ink-secondary">
+                <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                  <span className="flex items-center gap-2">
+                    <Calendar
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="whitespace-nowrap">
+                      {formatDateTime(hack.startsAt)}
+                    </span>
+                  </span>
+                  <span className="whitespace-nowrap text-ink-muted">
+                    {getRegistrationStateLabel(hack)}
+                  </span>
+                </div>
+
+                {hack.venue ? (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 break-words">{hack.venue}</span>
+                  </div>
+                ) : null}
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="flex items-center gap-1.5 tabular-nums">
+                    <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {hack.minTeamSize}&ndash;{hack.maxTeamSize} members / team
+                    </span>
+                  </span>
                   <Link
                     to={`/dashboard/hackathons/${hack.id}`}
-                    className="hover:text-accent-text hover:underline"
+                    className={`${buttonClasses({
+                      variant: "secondary",
+                      size: "sm",
+                    })} shrink-0 whitespace-nowrap`}
                   >
-                    {hack.title}
+                    More Details
                   </Link>
-                </h2>
-                <p className="line-clamp-2 text-sm text-ink-secondary">
-                  {hack.description}
-                </p>
-              </div>
-              <div className="flex items-center justify-between border-t border-line pt-3 text-xs text-ink-secondary">
-                <span className="flex items-center gap-1.5 tabular-nums">
-                  <Calendar className="h-4 w-4" aria-hidden="true" />
-                  {formatDateTime(hack.startsAt)} &middot; Team{" "}
-                  {hack.minTeamSize}&ndash;{hack.maxTeamSize}
-                </span>
-                {hack.venue ? (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {hack.venue}
-                  </span>
-                ) : null}
-                <Link
-                  to={`/dashboard/hackathons/${hack.id}`}
-                  className={buttonClasses({
-                    variant: "secondary",
-                    size: "sm",
-                  })}
-                >
-                  More Details
-                </Link>
+                </div>
               </div>
             </Card>
           ))}
