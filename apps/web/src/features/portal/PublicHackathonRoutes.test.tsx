@@ -232,7 +232,7 @@ describe("AuthPage ?redirect= handling", () => {
       loginSpy,
     );
 
-    await user.click(screen.getByRole("tab", { name: /participant pass/i }));
+    await user.click(screen.getByRole("tab", { name: /^participant$/i }));
     expect(screen.getByTestId("location-echo")).toHaveTextContent(
       "/register-participant?redirect=%2Fevents%2Fhack-the-things%2Fregister",
     );
