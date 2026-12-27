@@ -13,12 +13,12 @@ export {
   uploadHackathonBanner,
   uploadHackathonPaymentQr,
 } from "./hackathons/hackathon-crud.service.js";
+export { listMyHackathonTeams } from "./hackathons/hackathon-queries.service.js";
 export {
-  acceptHackathonInvite,
   checkInHackathonMember,
   createHackathonTeam,
   finalizeTeamRegistration,
-  inviteHackathonMember,
+  updateHackathonTeam,
 } from "./hackathons/hackathon-teams.service.js";
 export {
   exportHackathonPaymentsCsv,

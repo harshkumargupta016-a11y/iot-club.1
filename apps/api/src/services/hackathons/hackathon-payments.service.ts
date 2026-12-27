@@ -8,7 +8,6 @@ import {
 import { withTransaction } from "../../db/connection.js";
 import {
   HackathonModel,
-  HackathonTeamMemberModel,
   HackathonTeamModel,
   type IHackathon,
 } from "../../db/models/hackathon.model.js";
@@ -50,23 +49,17 @@ export async function uploadHackathonTeamPaymentScreenshot(
   utrNumber?: string;
 }> {
   assertValidRasterImage(fileBuffer);
-  const [hackathon, team, member] = await Promise.all([
+  const [hackathon, team] = await Promise.all([
     HackathonModel.findById(hackathonId),
     HackathonTeamModel.findOne({
       _id: new mongoose.Types.ObjectId(teamId),
       hackathonId: new mongoose.Types.ObjectId(hackathonId),
     }),
-    HackathonTeamMemberModel.findOne({
-      hackathonId: new mongoose.Types.ObjectId(hackathonId),
-      teamId: new mongoose.Types.ObjectId(teamId),
-      userId: new mongoose.Types.ObjectId(actorId),
-      status: "active",
-    }),
   ]);
   if (!hackathon || !team) {
     throw notFound("Hackathon team not found");
   }
-  if (!member || member.role !== "leader") {
+  if (team.createdBy.toString() !== actorId) {
     throw forbidden("Only the team leader can upload the payment screenshot");
   }
   if (!hackathon.requiresPayment) {
@@ -260,7 +253,9 @@ export async function verifyHackathonTeamPayment(
     }
   }
 
-  const [dto] = await buildHackathonTeamDtos([result.team]);
+  const [dto] = await buildHackathonTeamDtos([result.team], {
+    includePrivateForAll: true,
+  });
   if (!dto) {
     throw notFound("Hackathon team not found");
   }
@@ -323,7 +318,9 @@ export async function resendHackathonPaymentConfirmationEmail(
   });
 
   const refreshed = await HackathonTeamModel.findById(team._id);
-  const [dto] = await buildHackathonTeamDtos(refreshed ? [refreshed] : [team]);
+  const [dto] = await buildHackathonTeamDtos(refreshed ? [refreshed] : [team], {
+    includePrivateForAll: true,
+  });
   if (!dto) {
     throw notFound("Hackathon team not found");
   }

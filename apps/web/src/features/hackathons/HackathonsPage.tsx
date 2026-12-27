@@ -193,6 +193,15 @@ export function HackathonsPage() {
                     {formatStatusLabel(hack.status)}
                   </StatusBadge>
                   <StatusBadge tone="neutral">Hackathon</StatusBadge>
+                  <StatusBadge
+                    tone={
+                      hack.eligibility === "college" ? "info" : "success"
+                    }
+                  >
+                    {hack.eligibility === "college"
+                      ? "College Level"
+                      : "Open to All"}
+                  </StatusBadge>
                   <StatusBadge tone="neutral">
                     <span className="tabular-nums">
                       Team {hack.minTeamSize}&ndash;{hack.maxTeamSize}

@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import type {
+  HackathonLeaderInput,
   HackathonProjectType,
   HackathonStatus,
   HackathonSubmissionDto,
   HackathonTeamDto,
+  HackathonTeammateInput,
 } from "@iot-club/shared";
 import {
   apiRequest,
@@ -14,13 +16,20 @@ import {
 import { useToast } from "../../../components/ui/toast-context";
 import type { PaymentVerificationRow } from "../../events/components/PaymentVerificationModal";
 import type { HackathonFormPayload } from "../components/HackathonFormModal";
+import {
+  toHackathonLeaderInput,
+  toHackathonTeammateInputs,
+  type LeaderFormState,
+  type RosterFormRow,
+} from "../components/HackathonRosterEditor";
 
 export function hackathonTeamToVerificationRow(
   team: HackathonTeamDto,
 ): PaymentVerificationRow {
-  const leader =
+  const leaderMember =
     team.members.find((m) => m.role === "leader") ?? team.members[0];
-  const leaderName = leader?.user?.fullName;
+  const leaderName = team.leader?.fullName ?? leaderMember?.user?.fullName;
+  const leaderEmail = team.leader?.email ?? leaderMember?.user?.email;
   const secondaryParts = [
     leaderName ? `Leader: ${leaderName}` : undefined,
     team.track ? `Track: ${team.track}` : undefined,
@@ -28,7 +37,7 @@ export function hackathonTeamToVerificationRow(
   return {
     id: team.id,
     displayName: team.name,
-    ...(leader?.user?.email ? { email: leader.user.email } : {}),
+    ...(leaderEmail ? { email: leaderEmail } : {}),
     ...(secondaryParts.length > 0
       ? { secondaryLabel: secondaryParts.join(" · ") }
       : {}),
@@ -54,10 +63,10 @@ interface UseHackathonDetailActionsParams {
   setProjectType: (v: HackathonProjectType | "") => void;
   needsPowerSocket: boolean;
   setNeedsPowerSocket: (v: boolean) => void;
-  inviteUserId: string;
-  setInviteUserId: (v: string) => void;
-  inviteEmail: string;
-  setInviteEmail: (v: string) => void;
+  leaderForm: LeaderFormState;
+  setLeaderForm: (l: LeaderFormState) => void;
+  rosterRows: RosterFormRow[];
+  setRosterRows: (rows: RosterFormRow[]) => void;
   utrNumber: string;
   setUtrNumber: (v: string) => void;
   nonRefundableAccepted: boolean;
@@ -110,10 +119,10 @@ export function useHackathonDetailActions(
     setProjectType,
     needsPowerSocket,
     setNeedsPowerSocket,
-    inviteUserId,
-    setInviteUserId,
-    inviteEmail,
-    setInviteEmail,
+    leaderForm,
+    setLeaderForm,
+    rosterRows,
+    setRosterRows,
     utrNumber,
     setUtrNumber,
     nonRefundableAccepted,
@@ -218,6 +227,8 @@ export function useHackathonDetailActions(
           track: teamTrack,
           ...(projectType ? { projectType } : {}),
           needsPowerSocket,
+          leader: toHackathonLeaderInput(leaderForm),
+          roster: toHackathonTeammateInputs(rosterRows),
         },
       }),
     onSuccess: () => {
@@ -225,33 +236,39 @@ export function useHackathonDetailActions(
       setTeamTrack("");
       setProjectType("");
       setNeedsPowerSocket(false);
+      setLeaderForm({ ...leaderForm, phone: "", college: "" });
+      setRosterRows([]);
+      showSuccessToast("Team created.");
       refresh();
     },
     onError,
   });
 
-  const inviteMutation = useMutation({
-    mutationFn: (teamId: string) =>
-      apiRequest(`/hackathons/${id ?? ""}/teams/${teamId}/invite`, {
-        method: "POST",
-        body: inviteEmail.trim()
-          ? { email: inviteEmail.trim() }
-          : { userId: inviteUserId },
+  const updateTeamMutation = useMutation({
+    mutationFn: (payload: {
+      teamId: string;
+      name: string;
+      track: string;
+      projectType: HackathonProjectType | "";
+      needsPowerSocket: boolean;
+      leader?: HackathonLeaderInput;
+      roster: HackathonTeammateInput[];
+    }) =>
+      apiRequest(`/hackathons/${id ?? ""}/teams/${payload.teamId}`, {
+        method: "PATCH",
+        body: {
+          name: payload.name,
+          track: payload.track,
+          projectType: payload.projectType || null,
+          needsPowerSocket: payload.needsPowerSocket,
+          ...(payload.leader ? { leader: payload.leader } : {}),
+          roster: payload.roster,
+        },
       }),
     onSuccess: () => {
-      setInviteUserId("");
-      setInviteEmail("");
+      showSuccessToast("Team details updated.");
       refresh();
     },
-    onError,
-  });
-
-  const acceptMutation = useMutation({
-    mutationFn: (teamId: string) =>
-      apiRequest(`/hackathons/${id ?? ""}/teams/${teamId}/accept`, {
-        method: "POST",
-      }),
-    onSuccess: refresh,
     onError,
   });
 
@@ -492,8 +509,7 @@ export function useHackathonDetailActions(
     updateHackathonMutation,
     deleteHackathonMutation,
     createTeamMutation,
-    inviteMutation,
-    acceptMutation,
+    updateTeamMutation,
     registerTeamMutation,
     resubmitPaymentMutation,
     verifyPaymentMutation,

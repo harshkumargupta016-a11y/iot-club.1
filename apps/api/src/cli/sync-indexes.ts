@@ -16,7 +16,10 @@ import "../db/models/user-session.model.js";
 import "../db/models/user.model.js";
 import "../db/models/whitelisted-email.model.js";
 import { backfillRequiredEventFields } from "../services/events/event-core.service.js";
-import { backfillRequiredHackathonFields } from "../services/hackathons/hackathon-phase.service.js";
+import {
+  backfillHackathonTeamRosters,
+  backfillRequiredHackathonFields,
+} from "../services/hackathons/hackathon-phase.service.js";
 
 async function run(): Promise<void> {
   await connectDatabase();
@@ -32,6 +35,13 @@ async function run(): Promise<void> {
     if (hackathonBackfilled > 0) {
       console.info(
         `Backfilled missing venue/registrationOpensAt on ${hackathonBackfilled} legacy hackathons.`,
+      );
+    }
+    const { updatedCount: teamRosterBackfilled } =
+      await backfillHackathonTeamRosters();
+    if (teamRosterBackfilled > 0) {
+      console.info(
+        `Backfilled roster/memberEmails on ${teamRosterBackfilled} legacy hackathon teams.`,
       );
     }
     const models = Object.values(mongoose.connection.models);

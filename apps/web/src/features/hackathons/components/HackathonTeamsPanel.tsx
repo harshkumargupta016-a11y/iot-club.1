@@ -1,10 +1,16 @@
+import { useEffect, useState } from "react";
+import { Lock } from "lucide-react";
 import {
 	HACKATHON_PROJECT_TYPES,
 	UPI_REFERENCE_ERROR,
 	UPI_REFERENCE_REGEX,
+	type HackathonEligibility,
+	type HackathonLeaderInput,
 	type HackathonProjectType,
 	type HackathonStatus,
 	type HackathonTeamDto,
+	type HackathonTeammateInput,
+	type UserPublicDto,
 } from "@iot-club/shared";
 import { formatDateTime } from "../../../lib/format-date";
 import { CopyButton } from "../../../components/ui/CopyButton";
@@ -16,7 +22,17 @@ import {
 	StatusBadge,
 } from "../../../components/ui/Primitives";
 import {
-	HackathonInviteMemberPicker,
+	HackathonLeaderSection,
+	HackathonRosterEditor,
+	buildLeaderFormState,
+	isLeaderFormValid,
+	isRosterRowsValid,
+	toHackathonLeaderInput,
+	toHackathonTeammateInputs,
+	type LeaderFormState,
+	type RosterFormRow,
+} from "./HackathonRosterEditor";
+import {
 	HackathonTeamRosterList,
 	TeamScreenshotPicker,
 } from "./HackathonTeamRoster";
@@ -24,6 +40,10 @@ import {
 export function HackathonTeamsPanel({
 	hackathonStatus,
 	registrationOpensAt,
+	registrationClosesAt,
+	minTeamSize = 1,
+	maxTeamSize = 4,
+	eligibility = "open",
 	tracks,
 	requiresPayment,
 	feeAmount,
@@ -37,6 +57,7 @@ export function HackathonTeamsPanel({
 	isJudge,
 	isAdmin = false,
 	currentUserId,
+	profileUser = null,
 	teamName,
 	setTeamName,
 	teamTrack,
@@ -45,10 +66,10 @@ export function HackathonTeamsPanel({
 	setProjectType,
 	needsPowerSocket,
 	setNeedsPowerSocket,
-	inviteUserId,
-	setInviteUserId,
-	inviteEmail,
-	setInviteEmail,
+	leaderForm,
+	setLeaderForm,
+	rosterRows,
+	setRosterRows,
 	utrNumber,
 	setUtrNumber,
 	nonRefundableAccepted,
@@ -64,16 +85,20 @@ export function HackathonTeamsPanel({
 	resubmittingPayment,
 	onResubmitPayment,
 	creatingTeam,
-	inviting,
+	updatingTeam = false,
 	registeringTeam,
 	checkingInMemberId,
 	onCreateTeam,
-	onInvite,
+	onUpdateTeam,
 	onRegisterTeam,
 	onCheckInMember,
 }: {
 	hackathonStatus: HackathonStatus;
 	registrationOpensAt?: string | undefined;
+	registrationClosesAt?: string | undefined;
+	minTeamSize?: number;
+	maxTeamSize?: number;
+	eligibility?: HackathonEligibility;
 	tracks: string[];
 	requiresPayment: boolean;
 	feeAmount?: number | undefined;
@@ -87,6 +112,7 @@ export function HackathonTeamsPanel({
 	isJudge: boolean;
 	isAdmin?: boolean;
 	currentUserId: string | undefined;
+	profileUser?: UserPublicDto | null;
 	teamName: string;
 	setTeamName: (v: string) => void;
 	teamTrack: string;
@@ -95,10 +121,10 @@ export function HackathonTeamsPanel({
 	setProjectType: (v: HackathonProjectType | "") => void;
 	needsPowerSocket: boolean;
 	setNeedsPowerSocket: (v: boolean) => void;
-	inviteUserId: string;
-	setInviteUserId: (v: string) => void;
-	inviteEmail: string;
-	setInviteEmail: (v: string) => void;
+	leaderForm: LeaderFormState;
+	setLeaderForm: (l: LeaderFormState) => void;
+	rosterRows: RosterFormRow[];
+	setRosterRows: (rows: RosterFormRow[]) => void;
 	utrNumber: string;
 	setUtrNumber: (v: string) => void;
 	nonRefundableAccepted: boolean;
@@ -114,11 +140,19 @@ export function HackathonTeamsPanel({
 	resubmittingPayment: boolean;
 	onResubmitPayment: (teamId: string) => void;
 	creatingTeam: boolean;
-	inviting: boolean;
+	updatingTeam?: boolean;
 	registeringTeam: boolean;
 	checkingInMemberId: string | null;
 	onCreateTeam: () => void;
-	onInvite: (teamId: string) => void;
+	onUpdateTeam?: (payload: {
+		teamId: string;
+		name: string;
+		track: string;
+		projectType: HackathonProjectType | "";
+		needsPowerSocket: boolean;
+		leader?: HackathonLeaderInput;
+		roster: HackathonTeammateInput[];
+	}) => void;
 	onRegisterTeam: (teamId: string) => void;
 	onCheckInMember: (
 		teamId: string,
@@ -129,6 +163,50 @@ export function HackathonTeamsPanel({
 	const notOpenedYet = Boolean(
 		registrationOpensAt && new Date(registrationOpensAt).getTime() > Date.now(),
 	);
+	const isPastDeadline = Boolean(
+		registrationClosesAt &&
+			Date.now() > new Date(registrationClosesAt).getTime(),
+	);
+	const isRegistrationOpen =
+		hackathonStatus === "registration_open" && !notOpenedYet && !isPastDeadline;
+	const isPaymentConfirmed = myTeam?.paymentStatus === "confirmed";
+	const isTeamEditLocked = !isRegistrationOpen || isPaymentConfirmed;
+
+	const [editName, setEditName] = useState(myTeam?.name ?? "");
+	const [editTrack, setEditTrack] = useState(myTeam?.track ?? "");
+	const [editProjectType, setEditProjectType] = useState<
+		HackathonProjectType | ""
+	>(myTeam?.projectType ?? "");
+	const [editNeedsPower, setEditNeedsPower] = useState(
+		myTeam?.needsPowerSocket ?? false,
+	);
+	const [editLeader, setEditLeader] = useState<LeaderFormState>(() =>
+		buildLeaderFormState(profileUser),
+	);
+	const [editRosterRows, setEditRosterRows] = useState<RosterFormRow[]>([]);
+
+	useEffect(() => {
+		if (!myTeam) return;
+		setEditName(myTeam.name);
+		setEditTrack(myTeam.track);
+		setEditProjectType(myTeam.projectType ?? "");
+		setEditNeedsPower(myTeam.needsPowerSocket);
+		const existingLeader = myTeam.roster.find((m) => m.role === "leader");
+		setEditLeader(buildLeaderFormState(profileUser, existingLeader));
+		setEditRosterRows(
+			myTeam.roster
+				.filter((m) => m.role !== "leader")
+				.map((m) => ({
+					fullName: m.fullName,
+					enrollmentNumber: m.enrollmentNumber ?? "",
+					email: m.email ?? "",
+					phone: m.phone ?? "",
+					college: m.college ?? "",
+					branch: m.branch ?? "",
+					year: m.year != null ? String(m.year) : "",
+				})),
+		);
+	}, [myTeam, profileUser]);
 
 	const isUtrValid = UPI_REFERENCE_REGEX.test(utrNumber.trim());
 	const utrError =
@@ -153,8 +231,7 @@ export function HackathonTeamsPanel({
 				) : null}
 			</div>
 			{currentUserId &&
-			hackathonStatus === "registration_open" &&
-			!notOpenedYet &&
+			isRegistrationOpen &&
 			!myTeam &&
 			!isJudge &&
 			!isAdmin ? (
@@ -219,9 +296,27 @@ export function HackathonTeamsPanel({
 							Needs Power Socket
 						</label>
 					</div>
+					<HackathonLeaderSection
+						leader={leaderForm}
+						onChange={setLeaderForm}
+						profileUser={profileUser}
+						eligibility={eligibility}
+					/>
+					<HackathonRosterEditor
+						rows={rosterRows}
+						onChange={setRosterRows}
+						minTeamSize={minTeamSize}
+						maxTeamSize={maxTeamSize}
+						eligibility={eligibility}
+					/>
 					<Button
 						size="sm"
-						disabled={teamName.trim().length < 2 || !teamTrack.trim()}
+						disabled={
+							teamName.trim().length < 2 ||
+							!teamTrack.trim() ||
+							!isLeaderFormValid(leaderForm, eligibility) ||
+							!isRosterRowsValid(rosterRows, eligibility)
+						}
 						loading={creatingTeam}
 						onClick={onCreateTeam}
 					>
@@ -230,42 +325,131 @@ export function HackathonTeamsPanel({
 				</div>
 			) : null}
 
-			{myTeam && isMyTeamLeader && myTeam.status === "forming" ? (
+			{myTeam && isMyTeamLeader && isTeamEditLocked ? (
+				<div className="flex items-center gap-2 rounded-md border border-line bg-subtle px-3 py-2.5 text-xs text-ink-secondary">
+					<Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+					<span>
+						{isPaymentConfirmed
+							? "Team details cannot be edited after payment is confirmed."
+							: "Registration is closed. Team details can no longer be edited."}
+					</span>
+				</div>
+			) : null}
+
+			{myTeam && isMyTeamLeader && !isTeamEditLocked ? (
 				<div className="space-y-4 rounded-md border border-line bg-subtle p-4">
 					<div className="space-y-3">
-						<HackathonInviteMemberPicker
-							currentUserId={currentUserId}
-							inviteUserId={inviteUserId}
-							onSelect={(id) => {
-								setInviteUserId(id);
-								if (id) setInviteEmail("");
-							}}
-						/>
-						<div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-							<div className="min-w-0 flex-1">
-								<Input
-									label="Or Invite by Email"
-									type="email"
-									placeholder="teammate@example.com"
-									value={inviteEmail}
+						<p className="text-sm font-semibold text-ink-primary">
+							Edit Team Details &amp; Roster
+						</p>
+						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+							<Input
+								label="Team Name"
+								value={editName}
+								onChange={(e) => {
+									setEditName(e.target.value);
+								}}
+							/>
+							{tracks.length > 0 ? (
+								<Select
+									label="Track"
+									value={editTrack}
 									onChange={(e) => {
-										setInviteEmail(e.target.value);
-										if (e.target.value) setInviteUserId("");
+										setEditTrack(e.target.value);
+									}}
+								>
+									<option value="">Select track...</option>
+									{tracks.map((t) => (
+										<option key={t} value={t}>
+											{t}
+										</option>
+									))}
+								</Select>
+							) : (
+								<Input
+									label="Track"
+									value={editTrack}
+									onChange={(e) => {
+										setEditTrack(e.target.value);
 									}}
 								/>
-							</div>
-							<Button
-								size="sm"
-								disabled={!inviteUserId && !inviteEmail.trim()}
-								loading={inviting}
-								onClick={() => {
-									onInvite(myTeam.id);
+							)}
+							<Select
+								label="Project Type"
+								value={editProjectType}
+								onChange={(e) => {
+									setEditProjectType(
+										e.target.value as HackathonProjectType | "",
+									);
 								}}
 							>
-								Invite
-							</Button>
+								<option value="">Select type...</option>
+								{HACKATHON_PROJECT_TYPES.map((pt) => (
+									<option key={pt} value={pt}>
+										{pt}
+									</option>
+								))}
+							</Select>
+							<label className="flex min-h-11 items-end gap-2 pb-2 text-sm text-ink-primary">
+								<input
+									type="checkbox"
+									className="h-4 w-4"
+									checked={editNeedsPower}
+									onChange={(e) => {
+										setEditNeedsPower(e.target.checked);
+									}}
+								/>
+								Needs Power Socket
+							</label>
 						</div>
+						<HackathonLeaderSection
+							leader={editLeader}
+							onChange={setEditLeader}
+							profileUser={profileUser}
+							eligibility={eligibility}
+						/>
+						<HackathonRosterEditor
+							rows={editRosterRows}
+							onChange={setEditRosterRows}
+							minTeamSize={minTeamSize}
+							maxTeamSize={maxTeamSize}
+							eligibility={eligibility}
+						/>
+						{onUpdateTeam ? (
+							<Button
+								size="sm"
+								variant="secondary"
+								disabled={
+									editName.trim().length < 2 ||
+									!editTrack.trim() ||
+									!isLeaderFormValid(editLeader, eligibility) ||
+									!isRosterRowsValid(editRosterRows, eligibility)
+								}
+								loading={updatingTeam}
+								onClick={() => {
+									onUpdateTeam({
+										teamId: myTeam.id,
+										name: editName.trim(),
+										track: editTrack.trim(),
+										projectType: editProjectType,
+										needsPowerSocket: editNeedsPower,
+										leader: toHackathonLeaderInput(editLeader),
+										roster: toHackathonTeammateInputs(editRosterRows),
+									});
+								}}
+							>
+								Save Team Details
+							</Button>
+						) : null}
 					</div>
+				</div>
+			) : null}
+
+			{myTeam &&
+			isMyTeamLeader &&
+			myTeam.status === "forming" &&
+			isRegistrationOpen ? (
+				<div className="space-y-4 rounded-md border border-line bg-subtle p-4">
 					{requiresPayment ? (
 						<div className="space-y-4 rounded-md border border-line bg-surface p-4">
 							<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

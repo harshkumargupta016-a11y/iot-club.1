@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/auth-store";
 import { formatDateTime } from "../../lib/format-date";
 import { ErrorBanner, LoadingSkeleton } from "../../components/ui/Primitives";
 import type { HackathonDetailResponse } from "../shared/query-types";
+import { HackathonMyTeamCard } from "../hackathons/components/HackathonMyTeamCard";
 import { PublicPortalShell } from "./PublicPortalShell";
 
 export function PublicHackathonDetailPage() {
@@ -21,6 +22,21 @@ export function PublicHackathonDetailPage() {
   });
 
   const data = detailQuery.data;
+  const myTeam =
+    user && data
+      ? data.teams.find(
+          (t) =>
+            t.createdBy === user.id ||
+            t.members.some(
+              (m) => m.userId === user.id && m.status === "active",
+            ),
+        )
+      : undefined;
+  const isRegistrationLocked = Boolean(
+    data &&
+      (data.hackathon.status !== "registration_open" ||
+        Date.now() > new Date(data.hackathon.registrationClosesAt).getTime()),
+  );
 
   return (
     <PublicPortalShell
@@ -81,10 +97,26 @@ export function PublicHackathonDetailPage() {
       ) : (
         <div className="brutal-detail-layout">
           <div className="space-y-6">
+            {myTeam ? (
+              <HackathonMyTeamCard
+                team={myTeam}
+                requiresPayment={data.hackathon.requiresPayment}
+                postRegistrationMessage={data.hackathon.postRegistrationMessage}
+                rulesUrl={data.hackathon.rulesUrl}
+                isRegistrationLocked={isRegistrationLocked}
+                actionTo={`/dashboard/hackathons/${data.hackathon.id}`}
+                actionLabel="Manage in Dashboard"
+              />
+            ) : null}
             <article className="brutal-card brutal-card--white">
               <div className="brutal-card__badges">
                 <span className="brutal-pill brutal-pill--yellow">
                   {data.hackathon.status.replace(/_/g, " ")}
+                </span>
+                <span className="brutal-pill">
+                  {data.hackathon.eligibility === "college"
+                    ? "College Level"
+                    : "Open to All"}
                 </span>
               </div>
               <h2 className="brutal-card__title">Overview</h2>

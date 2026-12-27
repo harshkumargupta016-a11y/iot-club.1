@@ -22,6 +22,7 @@ const BASE_HACKATHON: HackathonDto = {
   submissionDeadline: "2026-12-27T16:00:00.000Z",
   minTeamSize: 1,
   maxTeamSize: 4,
+  eligibility: "open",
   rubric: [{ key: "eng", label: "Engineering", maxScore: 10, weight: 1 }],
   requiresPayment: false,
   createdBy: "65a000000000000000000001",
@@ -99,9 +100,6 @@ describe("Hackathon Extended UI", () => {
         onOpenDelete={vi.fn()}
         onSelectPhase={vi.fn()}
         myTeam={undefined}
-        myInvitedTeams={[]}
-        acceptPending={false}
-        onAcceptInvite={vi.fn()}
       />,
     );
 
@@ -138,9 +136,6 @@ describe("Hackathon Extended UI", () => {
         onOpenDelete={vi.fn()}
         onSelectPhase={vi.fn()}
         myTeam={undefined}
-        myInvitedTeams={[]}
-        acceptPending={false}
-        onAcceptInvite={vi.fn()}
       />,
     );
 
@@ -170,9 +165,6 @@ describe("Hackathon Extended UI", () => {
         onOpenDelete={vi.fn()}
         onSelectPhase={vi.fn()}
         myTeam={undefined}
-        myInvitedTeams={[]}
-        acceptPending={false}
-        onAcceptInvite={vi.fn()}
       />,
     );
 

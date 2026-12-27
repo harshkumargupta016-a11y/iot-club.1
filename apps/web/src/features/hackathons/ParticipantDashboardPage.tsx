@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { EventRegistrationDto, HackathonDto } from "@iot-club/shared";
+import type {
+  EventRegistrationDto,
+  HackathonDto,
+  HackathonTeamDto,
+} from "@iot-club/shared";
 import { ArrowRight, QrCode } from "lucide-react";
 import { MemberQrTicketCard } from "../events/components/QrCheckInPanel";
+import { HackathonMyTeamCard } from "./components/HackathonMyTeamCard";
 import { ApiClientError, apiRequest } from "../../lib/api-client";
 import { useAuth } from "../../lib/auth-store";
 import { formatDateTime } from "../../lib/format-date";
@@ -35,6 +40,13 @@ export function ParticipantDashboardPage() {
     queryKey: ["registrations", "me"],
     queryFn: async () =>
       (await apiRequest<EventRegistrationDto[]>("/registrations/me")).data,
+  });
+
+  const myTeamsQuery = useQuery({
+    queryKey: ["hackathons", "teams", "me"],
+    queryFn: async () =>
+      (await apiRequest<HackathonTeamDto[]>("/hackathons/teams/me")).data,
+    enabled: Boolean(user) && user?.role !== "admin" && user?.role !== "core",
   });
 
   const qrTicketMutation = useMutation({
@@ -110,6 +122,34 @@ export function ParticipantDashboardPage() {
             setQrTicket(null);
           }}
         />
+      ) : null}
+
+      {myTeamsQuery.data && myTeamsQuery.data.length > 0 ? (
+        <div className="space-y-3">
+          <h2 className="text-base font-semibold text-ink-primary">
+            My Hackathon Teams
+          </h2>
+          <div className="space-y-3">
+            {myTeamsQuery.data.map((team) => {
+              const isLocked =
+                team.hackathonStatus !== "registration_open" ||
+                Boolean(
+                  team.registrationClosesAt &&
+                    Date.now() > new Date(team.registrationClosesAt).getTime(),
+                );
+              return (
+                <HackathonMyTeamCard
+                  key={team.id}
+                  team={team}
+                  requiresPayment={Boolean(team.requiresPayment)}
+                  isRegistrationLocked={isLocked}
+                  actionTo={`/dashboard/hackathons/${team.hackathonId}`}
+                  actionLabel="Open Team Hub"
+                />
+              );
+            })}
+          </div>
+        </div>
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

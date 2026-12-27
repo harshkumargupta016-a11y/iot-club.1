@@ -149,12 +149,28 @@ describe("Admin Role Boundaries & Event QR Check-In RBAC", () => {
     const teamRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${hackathonId}/teams`)
       .set("Authorization", `Bearer ${admin.accessToken}`)
-      .send({ name: "Admin Team" });
+      .send({
+        name: "Admin Team",
+        track: "IoT",
+        leader: {
+          fullName: "Admin User",
+          enrollmentNumber: "23BTADM2",
+          phone: "9876543210",
+        },
+      });
     expect(teamRes.status).toBe(403);
     const coreTeamRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${hackathonId}/teams`)
       .set("Authorization", `Bearer ${core.accessToken}`)
-      .send({ name: "Core Team" });
+      .send({
+        name: "Core Team",
+        track: "IoT",
+        leader: {
+          fullName: "Core User",
+          enrollmentNumber: "23BTCORE2",
+          phone: "9876543211",
+        },
+      });
     expect(coreTeamRes.status).toBe(403);
   });
 
