@@ -157,7 +157,7 @@ export function PaymentConfigPanel({
 						type="button"
 						className={`min-h-9 rounded px-3 text-xs font-medium transition-colors ${
 							!value.requiresPayment
-								? "bg-accent text-white"
+								? "bg-accent text-ink-inverse"
 								: "text-ink-secondary hover:text-ink-primary"
 						}`}
 						onClick={() => {
@@ -173,7 +173,7 @@ export function PaymentConfigPanel({
 						type="button"
 						className={`min-h-9 rounded px-3 text-xs font-medium transition-colors ${
 							value.requiresPayment
-								? "bg-accent text-white"
+								? "bg-accent text-ink-inverse"
 								: "text-ink-secondary hover:text-ink-primary"
 						}`}
 						onClick={() => {

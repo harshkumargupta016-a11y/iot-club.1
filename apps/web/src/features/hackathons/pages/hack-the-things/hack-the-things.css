@@ -39,6 +39,21 @@
   color: var(--htt-text-light);
 }
 
+.htt-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 20px;
+  background: var(--htt-horizon-sky-lip);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.htt-hero > * {
+  position: relative;
+  z-index: 2;
+}
+
 .htt-hero-backdrop {
   background: var(--htt-hero-backdrop-bg);
   border: 2px solid var(--htt-hero-backdrop-border);
@@ -64,13 +79,25 @@
   background-color: var(--htt-sea-base);
   background-repeat: repeat;
   background-size: 512px auto;
+  overflow: hidden;
+}
+
+.htt-sea-section::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(88px, 12vh, 140px);
+  background: var(--htt-horizon-wash);
+  border-top: 1px solid var(--htt-horizon-shimmer);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .htt-sea-section::after {
   content: "";
   position: absolute;
   inset: auto 0 0 0;
-  height: 280px;
+  height: clamp(120px, 15vh, 160px);
   background: var(--htt-sea-fade);
   pointer-events: none;
   z-index: 1;
@@ -81,29 +108,14 @@
   z-index: 2;
 }
 
-/* ── Lower Black Blueprint Grid Section (Blends Into Footer) ── */
+/* ── Lower Rules & FAQ Section (Transparent Over Continuous Sea) ── */
 .htt-navy-section {
   position: relative;
-  background-color: var(--htt-black);
-  background-image:
-    linear-gradient(to right, var(--htt-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--htt-grid-line) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
-.htt-navy-section::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 120px;
-  background: var(--htt-grid-fade);
-  pointer-events: none;
-  z-index: 1;
 }
 
 .htt-navy-section > * {
   position: relative;
-  z-index: 2;
+  z-index: 1;
 }
 
 /* ── Pastel Blue Pixel-Stepped Cards & Pills ────────────────── */

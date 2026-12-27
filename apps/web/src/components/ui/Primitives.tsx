@@ -54,7 +54,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-lg border border-line bg-surface p-4 transition-colors duration-150 sm:p-6 ${className}`}
+      className={`dash-card rounded-lg border border-line bg-surface p-4 transition-colors duration-150 sm:p-6 ${className}`}
     >
       {children}
     </div>
@@ -82,7 +82,7 @@ export function StatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded border px-2 py-1 text-xs font-medium leading-none tracking-tight capitalize ${tones[tone]}`}
+      className={`dash-badge dash-badge--${tone} inline-flex items-center rounded border px-2 py-1 text-xs font-medium leading-none tracking-tight capitalize ${tones[tone]}`}
     >
       {children}
     </span>
@@ -143,7 +143,7 @@ export function Input({
         id={fieldId}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={error ? `${fieldId}-error` : undefined}
-        className={`min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink-primary placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm ${
+        className={`dash-input min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink-primary placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm ${
           error
             ? "border-danger-border focus:border-danger-border"
             : "border-line focus:border-accent"
@@ -176,7 +176,7 @@ export function Select({
         id={fieldId}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={error ? `${fieldId}-error` : undefined}
-        className={`ui-select min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink-primary transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm ${
+        className={`dash-select ui-select min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink-primary transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm ${
           error
             ? "border-danger-border focus:border-danger-border"
             : "border-line focus:border-accent"
@@ -210,7 +210,7 @@ export function Textarea({
         id={fieldId}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={error ? `${fieldId}-error` : undefined}
-        className={`min-h-24 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink-primary placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm ${
+        className={`dash-input min-h-24 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink-primary placeholder:text-ink-muted transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-sm ${
           error
             ? "border-danger-border focus:border-danger-border"
             : "border-line focus:border-accent"
@@ -364,7 +364,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-line bg-surface px-6 py-12 text-center">
+    <div className="dash-subpanel flex flex-col items-center justify-center rounded-lg border border-line bg-surface px-6 py-12 text-center">
       <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-line bg-subtle text-ink-secondary">
         <Inbox className="h-6 w-6" aria-hidden="true" />
       </div>

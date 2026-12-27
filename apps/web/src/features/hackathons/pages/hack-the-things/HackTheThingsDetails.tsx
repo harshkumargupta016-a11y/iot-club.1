@@ -23,11 +23,11 @@ export function HackTheThingsDetails({
   return (
     <section
       id="rules-faq"
-      className="htt-navy-section px-4 py-16 sm:px-6 sm:py-20"
+      className="htt-navy-section px-4 pt-6 pb-16 sm:px-6 sm:pt-8 sm:pb-24"
     >
       <div className="mx-auto max-w-6xl">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-stretch">
-          <article className="htt-card flex flex-col justify-between gap-6 p-6 sm:p-7">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-stretch">
+          <article className="htt-card flex flex-col justify-between gap-4 p-4 sm:p-5">
             <div className="space-y-5">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck
@@ -146,7 +146,7 @@ export function HackTheThingsDetails({
             ) : null}
           </article>
 
-          <article className="htt-card flex flex-col gap-5 p-6 sm:p-7">
+          <article className="htt-card flex flex-col gap-4 p-4 sm:p-5">
             <h2 className="htt-display htt-card__title text-2xl font-extrabold uppercase sm:text-3xl">
               Frequently Asked Questions
             </h2>
