@@ -1,10 +1,12 @@
 import { z } from "zod";
 import {
+  HACKATHON_ELIGIBILITIES,
   HACKATHON_PROJECT_TYPES,
   HACKATHON_STATUSES,
   type HACKATHON_MEMBER_ROLES,
   type HACKATHON_MEMBER_STATUSES,
   type HACKATHON_TEAM_STATUSES,
+  type HackathonEligibility,
   type HackathonProjectType,
   type PaymentStatus,
 } from "../enums.js";
@@ -103,6 +105,7 @@ export const createHackathonSchema = z
     submissionDeadline: isoDateSchema,
     minTeamSize: z.coerce.number().int().min(1).max(10).default(1),
     maxTeamSize: z.coerce.number().int().min(1).max(10).default(4),
+    eligibility: z.enum(HACKATHON_ELIGIBILITIES).default("open"),
     rubric: z.array(rubricCriterionSchema).min(1).max(10),
     ...paymentConfigShape,
     tracks: hackathonTracksSchema.default([]),
@@ -181,6 +184,7 @@ export const updateHackathonSchema = z
     submissionDeadline: isoDateSchema.optional(),
     minTeamSize: z.coerce.number().int().min(1).max(10).optional(),
     maxTeamSize: z.coerce.number().int().min(1).max(10).optional(),
+    eligibility: z.enum(HACKATHON_ELIGIBILITIES).optional(),
     rubric: z.array(rubricCriterionSchema).min(1).max(10).optional(),
     requiresPayment: z.boolean().optional(),
     feeAmount: paymentConfigShape.feeAmount,
@@ -207,12 +211,79 @@ export const updateHackathonSchema = z
     }
   });
 
+export function normalizeIndianMobilePhone(raw: string): string {
+  const digits = raw.replace(/[\s()-]/g, "");
+  if (digits.startsWith("+91") && digits.length === 13) {
+    return digits.slice(3);
+  }
+  if (digits.startsWith("91") && digits.length === 12) {
+    return digits.slice(2);
+  }
+  if (digits.startsWith("0") && digits.length === 11) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+export const hackathonMemberPhoneSchema = z
+  .string()
+  .trim()
+  .transform(normalizeIndianMobilePhone)
+  .refine((val) => /^\d{10}$/.test(val), {
+    error: "Phone number must be a valid 10-digit mobile number",
+  });
+
+const optionalEnrollmentSchema = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+  z.string().trim().toUpperCase().min(3).max(32).optional(),
+);
+
+const hackathonMemberBaseShape = {
+  fullName: z.string().trim().min(2).max(120),
+  enrollmentNumber: optionalEnrollmentSchema,
+  phone: hackathonMemberPhoneSchema,
+  college: z.string().trim().max(160).optional(),
+  branch: z.string().trim().max(100).optional(),
+  year: z.coerce.number().int().min(1).max(6).optional(),
+};
+
+export const hackathonLeaderInputSchema = z
+  .object({
+    ...hackathonMemberBaseShape,
+    email: z.email().trim().toLowerCase().max(254).optional(),
+  })
+  .strict();
+
+export type HackathonLeaderInput = z.infer<typeof hackathonLeaderInputSchema>;
+
+export const hackathonTeammateSchema = z
+  .object({
+    ...hackathonMemberBaseShape,
+    email: z.email().trim().toLowerCase().max(254),
+  })
+  .strict();
+
+export type HackathonTeammateInput = z.infer<typeof hackathonTeammateSchema>;
+
 export const createHackathonTeamSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
     track: z.string().trim().min(1).max(80),
     projectType: z.enum(HACKATHON_PROJECT_TYPES).optional(),
     needsPowerSocket: z.boolean().default(false),
+    leader: hackathonLeaderInputSchema,
+    roster: z.array(hackathonTeammateSchema).max(19).default([]),
+  })
+  .strict();
+
+export const updateHackathonTeamSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80).optional(),
+    track: z.string().trim().min(1).max(80).optional(),
+    projectType: z.enum(HACKATHON_PROJECT_TYPES).nullable().optional(),
+    needsPowerSocket: z.boolean().optional(),
+    leader: hackathonLeaderInputSchema.optional(),
+    roster: z.array(hackathonTeammateSchema).max(19).optional(),
   })
   .strict();
 
@@ -252,17 +323,6 @@ export const hackathonPaymentsQuerySchema = z
     limit: z.coerce.number().int().min(1).max(25).default(20),
   })
   .strict();
-
-export const inviteHackathonMemberSchema = z
-  .object({
-    userId: objectIdSchema.optional(),
-    email: z.email().trim().toLowerCase().max(254).optional(),
-  })
-  .strict()
-  .refine((data) => Boolean(data.userId || data.email), {
-    error: "Provide either userId or email to invite a teammate",
-    path: ["userId"],
-  });
 
 export const upsertSubmissionSchema = z
   .object({
@@ -314,6 +374,7 @@ export interface HackathonDto {
   submissionDeadline: string;
   minTeamSize: number;
   maxTeamSize: number;
+  eligibility: HackathonEligibility;
   rubric: Array<{
     key: string;
     label: string;
@@ -341,15 +402,42 @@ export interface HackathonDto {
   updatedAt: string;
 }
 
+export interface HackathonTeamRosterEntryDto {
+  id: string;
+  role: (typeof HACKATHON_MEMBER_ROLES)[number];
+  fullName: string;
+  enrollmentNumber?: string;
+  email?: string;
+  phone?: string;
+  college?: string;
+  branch?: string;
+  year?: number;
+  checkedIn: boolean;
+  checkedInAt?: string;
+  isLegacyAccountMember?: boolean;
+}
+
 export interface HackathonTeamDto {
   id: string;
   hackathonId: string;
+  hackathonTitle?: string;
+  hackathonSlug?: string;
+  hackathonStatus?: (typeof HACKATHON_STATUSES)[number];
+  registrationClosesAt?: string;
+  requiresPayment?: boolean;
+  feeAmount?: number;
   name: string;
   track: string;
   projectType?: HackathonProjectType;
   needsPowerSocket: boolean;
   status: (typeof HACKATHON_TEAM_STATUSES)[number];
   createdBy: string;
+  leader?: {
+    id: string;
+    fullName: string;
+    email?: string;
+    enrollmentNumber?: string;
+  };
   memberCount: number;
   utrNumber?: string;
   paymentScreenshotUrl?: string;
@@ -359,6 +447,7 @@ export interface HackathonTeamDto {
   verifiedAt?: string;
   verifiedBy?: string;
   statusEmailsSent?: PaymentStatus[];
+  roster: HackathonTeamRosterEntryDto[];
   members: Array<{
     id: string;
     userId: string;

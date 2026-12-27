@@ -142,6 +142,9 @@ export const HACKATHON_PROJECT_TYPES = [
 ] as const;
 export type HackathonProjectType = (typeof HACKATHON_PROJECT_TYPES)[number];
 
+export const HACKATHON_ELIGIBILITIES = ["open", "college"] as const;
+export type HackathonEligibility = (typeof HACKATHON_ELIGIBILITIES)[number];
+
 export const ANNOUNCEMENT_TARGET_ROLES = [
   "all",
   "member",
