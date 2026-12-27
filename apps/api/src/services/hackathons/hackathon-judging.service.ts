@@ -33,7 +33,7 @@ export async function assignHackathonJudge(
   }
   await syncDueHackathonPhases();
 
-  const [hackathon, user, teamConflict] = await Promise.all([
+  const [hackathon, user, legacyConflict] = await Promise.all([
     HackathonModel.findById(hackathonId),
     UserModel.findById(judgeUserId).lean(),
     HackathonTeamMemberModel.findOne({
@@ -47,6 +47,16 @@ export async function assignHackathonJudge(
   if (!user || user.status !== "active") {
     throw notFound("Active user not found");
   }
+  const teamConflict =
+    legacyConflict ??
+    (await HackathonTeamModel.findOne({
+      hackathonId: hackathon._id,
+      status: { $ne: "disqualified" },
+      $or: [
+        { createdBy: user._id },
+        { memberEmails: user.email.trim().toLowerCase() },
+      ],
+    }).lean());
   if (user.role !== "member" && user.role !== "core") {
     throw forbidden(
       "Only club members or core staff can be assigned as judges",
@@ -102,27 +112,33 @@ export async function evaluateHackathonSubmission(
   },
 ): Promise<{ weightedTotal: number; isFinal: boolean }> {
   await syncDueHackathonPhases();
-  const [hackathon, submission, judgeRecord, teamMember] = await Promise.all([
-    HackathonModel.findById(hackathonId),
-    HackathonSubmissionModel.findOne({
-      _id: new mongoose.Types.ObjectId(submissionId),
-      hackathonId: new mongoose.Types.ObjectId(hackathonId),
-    }),
-    HackathonJudgeModel.findOne({
-      hackathonId: new mongoose.Types.ObjectId(hackathonId),
-      userId: new mongoose.Types.ObjectId(judgeUserId),
-    }),
-    HackathonTeamMemberModel.findOne({
-      hackathonId: new mongoose.Types.ObjectId(hackathonId),
-      userId: new mongoose.Types.ObjectId(judgeUserId),
-      status: { $in: ["invited", "active"] },
-    }).lean(),
-  ]);
+  const [hackathon, submission, judgeRecord, legacyTeamMember, teamLeadOrRoster] =
+    await Promise.all([
+      HackathonModel.findById(hackathonId),
+      HackathonSubmissionModel.findOne({
+        _id: new mongoose.Types.ObjectId(submissionId),
+        hackathonId: new mongoose.Types.ObjectId(hackathonId),
+      }),
+      HackathonJudgeModel.findOne({
+        hackathonId: new mongoose.Types.ObjectId(hackathonId),
+        userId: new mongoose.Types.ObjectId(judgeUserId),
+      }),
+      HackathonTeamMemberModel.findOne({
+        hackathonId: new mongoose.Types.ObjectId(hackathonId),
+        userId: new mongoose.Types.ObjectId(judgeUserId),
+        status: { $in: ["invited", "active"] },
+      }).lean(),
+      HackathonTeamModel.findOne({
+        hackathonId: new mongoose.Types.ObjectId(hackathonId),
+        createdBy: new mongoose.Types.ObjectId(judgeUserId),
+        status: { $ne: "disqualified" },
+      }).lean(),
+    ]);
 
   if (!hackathon || !submission) {
     throw notFound("Hackathon or submission not found");
   }
-  if (teamMember) {
+  if (legacyTeamMember || teamLeadOrRoster) {
     throw forbidden(
       "Conflict of interest: team members cannot judge this hackathon",
     );
