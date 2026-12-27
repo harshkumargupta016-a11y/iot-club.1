@@ -18,10 +18,8 @@ import {
 } from "./common.js";
 import {
   eventContactInfoSchema,
-  eventProblemStatementSchema,
   eventSubmissionRequirementsSchema,
   type EventContactInfoDto,
-  type EventProblemStatementDto,
   type EventSubmissionRequirementsDto,
 } from "./events.js";
 import {
@@ -65,6 +63,50 @@ export type HackathonScheduleSlotDto = z.infer<
   typeof hackathonScheduleSlotSchema
 >;
 
+export const hackathonFaqSchema = z
+  .object({
+    question: z.string().trim().min(3).max(240),
+    answer: z.string().trim().min(3).max(2000),
+  })
+  .strict();
+
+export type HackathonFaqDto = z.infer<typeof hackathonFaqSchema>;
+
+export const hackathonProblemStatementSchema = z
+  .object({
+    id: z.string().trim().min(1).max(60).optional(),
+    code: z.string().trim().min(1).max(40).optional(),
+    track: z.string().trim().min(1).max(80),
+    title: z.string().trim().min(1).max(160),
+    summary: z.string().trim().min(1).max(600).optional(),
+    description: z.string().trim().max(2000).optional(),
+    details: z.string().trim().max(4000).optional(),
+    briefUrl: httpsUrlSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (val) =>
+      Boolean(
+        (val.summary && val.summary.trim().length > 0) ||
+          (val.description && val.description.trim().length > 0),
+      ),
+    {
+      error: "Either summary or description is required",
+      path: ["summary"],
+    },
+  );
+
+export interface HackathonProblemStatementDto {
+  id?: string | undefined;
+  code?: string | undefined;
+  track: string;
+  title: string;
+  summary?: string | undefined;
+  description: string;
+  details?: string | undefined;
+  briefUrl?: string | undefined;
+}
+
 const trackDescriptionsSchema = z.record(
   z.string().trim().min(1).max(80),
   z.string().trim().min(1).max(500),
@@ -96,6 +138,7 @@ export const createHackathonSchema = z
   .object({
     title: z.string().trim().min(3).max(160),
     slug: hackathonSlugSchema,
+    eyebrowText: z.string().trim().max(120).optional(),
     description: z.string().trim().min(10).max(6000),
     venue: z.string().trim().min(2, "Venue is required").max(240),
     startsAt: isoDateSchema,
@@ -111,7 +154,11 @@ export const createHackathonSchema = z
     tracks: hackathonTracksSchema.default([]),
     trackDescriptions: trackDescriptionsSchema.optional(),
     schedule: z.array(hackathonScheduleSlotSchema).max(30).default([]),
-    problemStatements: z.array(eventProblemStatementSchema).max(30).default([]),
+    problemStatements: z
+      .array(hackathonProblemStatementSchema)
+      .max(30)
+      .default([]),
+    faqs: z.array(hackathonFaqSchema).max(30).default([]),
     prizes: hackathonPrizesSchema.optional(),
     rulesUrl: httpsUrlSchema.optional(),
     contactInfo: eventContactInfoSchema.optional(),
@@ -175,6 +222,7 @@ export const updateHackathonSchema = z
   .object({
     title: z.string().trim().min(3).max(160).optional(),
     slug: hackathonSlugSchema,
+    eyebrowText: z.string().trim().max(120).nullable().optional(),
     description: z.string().trim().min(10).max(6000).optional(),
     venue: z.string().trim().min(2, "Venue is required").max(240).optional(),
     startsAt: isoDateSchema.optional(),
@@ -195,7 +243,11 @@ export const updateHackathonSchema = z
     tracks: hackathonTracksSchema.optional(),
     trackDescriptions: trackDescriptionsSchema.nullable().optional(),
     schedule: z.array(hackathonScheduleSlotSchema).max(30).optional(),
-    problemStatements: z.array(eventProblemStatementSchema).max(30).optional(),
+    problemStatements: z
+      .array(hackathonProblemStatementSchema)
+      .max(30)
+      .optional(),
+    faqs: z.array(hackathonFaqSchema).max(30).optional(),
     prizes: hackathonPrizesSchema.nullable().optional(),
     rulesUrl: httpsUrlSchema.nullable().optional(),
     contactInfo: eventContactInfoSchema.nullable().optional(),
@@ -364,6 +416,7 @@ export interface HackathonDto {
   id: string;
   title: string;
   slug: string;
+  eyebrowText?: string;
   description: string;
   venue: string;
   status: (typeof HACKATHON_STATUSES)[number];
@@ -390,7 +443,8 @@ export interface HackathonDto {
   tracks?: string[];
   trackDescriptions?: Record<string, string>;
   schedule?: HackathonScheduleSlotDto[];
-  problemStatements?: EventProblemStatementDto[];
+  problemStatements?: HackathonProblemStatementDto[];
+  faqs?: HackathonFaqDto[];
   prizes?: string | HackathonPrizeItemDto[];
   rulesUrl?: string;
   contactInfo?: EventContactInfoDto;

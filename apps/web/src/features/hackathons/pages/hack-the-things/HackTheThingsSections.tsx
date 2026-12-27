@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import type { HackathonDto } from "@iot-club/shared";
-import { Calendar, Clock, MapPin, Users } from "lucide-react";
-import { formatRelativeDeadlineCue } from "../../../../lib/countdown";
+import { ArrowRight, Calendar, MapPin, Users } from "lucide-react";
+import heroPixelSky from "../../../../assets/hack-the-things/hero-pixel-sky.png";
+import hackTheThingsLogo from "../../../../assets/hack-the-things/hack-the-things-logo.png";
 import { formatDateTime } from "../../../../lib/format-date";
+import { PortalLogo } from "../../../portal/PortalLogo";
 
 export interface CountdownParts {
   days: number;
@@ -12,34 +14,52 @@ export interface CountdownParts {
   started: boolean;
 }
 
+function formatHeroDateRange(startsAtIso: string, endsAtIso: string): string {
+  const start = new Date(startsAtIso);
+  const end = new Date(endsAtIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return `${formatDateTime(startsAtIso)} – ${formatDateTime(endsAtIso)}`;
+  }
+  const sameDay =
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth() &&
+    start.getDate() === end.getDate();
+
+  if (sameDay) {
+    const dateLabel = start.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    const timeFmt: Intl.DateTimeFormatOptions = {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    };
+    const startTime = start.toLocaleTimeString("en-IN", timeFmt);
+    const endTime = end.toLocaleTimeString("en-IN", timeFmt);
+    return `${dateLabel} · ${startTime} – ${endTime}`;
+  }
+  return `${formatDateTime(startsAtIso)} – ${formatDateTime(endsAtIso)}`;
+}
+
 export function HackTheThingsHeader({
   logoSrc,
-  logoAlt,
+  logoAlt = "IoT Club",
   registerTo,
+  registrationOpen = true,
   registrationOpensAt,
 }: {
-  logoSrc: string;
-  logoAlt: string;
+  logoSrc?: string | undefined;
+  logoAlt?: string | undefined;
   registerTo: string;
+  registrationOpen?: boolean | undefined;
   registrationOpensAt?: string | undefined;
 }) {
   return (
     <header className="htt-nav">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link
-          to="/"
-          className="inline-flex min-h-11 items-center gap-2 font-bold tracking-wide text-[hsl(0_0%_100%)]"
-        >
-          <span className="inline-flex h-11 w-[100px] items-center justify-center border-2 border-[hsl(222_47%_11%)] bg-[hsl(48_96%_56%)] p-1 shadow-[2px_2px_0_hsl(222_47%_11%)]">
-            <img
-              src={logoSrc}
-              alt={logoAlt}
-              className="max-h-full max-w-full object-contain"
-              draggable={false}
-            />
-          </span>
-          <span className="hidden text-sm sm:inline">SOI · DAVV</span>
-        </Link>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <PortalLogo logoSrc={logoSrc} logoAlt={logoAlt} />
 
         <div className="flex items-center gap-2">
           {registrationOpensAt ? (
@@ -47,18 +67,18 @@ export function HackTheThingsHeader({
               type="button"
               disabled
               aria-disabled="true"
-              className="htt-btn htt-btn--secondary cursor-default opacity-80 text-xs sm:text-sm"
+              className="htt-btn htt-btn--secondary cursor-default opacity-90 text-xs sm:text-sm"
             >
               Opens {formatDateTime(registrationOpensAt)}
             </button>
-          ) : (
+          ) : registrationOpen ? (
             <Link
               to={registerTo}
               className="htt-btn htt-btn--primary text-xs sm:text-sm"
             >
               Register
             </Link>
-          )}
+          ) : null}
         </div>
       </div>
     </header>
@@ -66,6 +86,63 @@ export function HackTheThingsHeader({
 }
 
 export function HackTheThingsHero({
+  hackathon,
+}: {
+  hackathon: HackathonDto;
+}) {
+  const eyebrow =
+    hackathon.eyebrowText?.trim() || "SCHOOL OF INSTRUMENTATION PRESENTS";
+  const dateRangeLabel = formatHeroDateRange(
+    hackathon.startsAt,
+    hackathon.endsAt,
+  );
+
+  return (
+    <section
+      id="about"
+      className="htt-hero px-4 pt-24 pb-14 sm:px-6 sm:pt-28 sm:pb-16"
+      style={{ backgroundImage: `url(${heroPixelSky})` }}
+    >
+      <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+        <p className="htt-hero-label htt-mono inline-block border-2 border-[#0A0F2C] bg-[#081038]/85 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-[#FFD633] shadow-[3px_3px_0_#070C24] sm:text-sm">
+          {eyebrow}
+        </p>
+
+        <div className="htt-hero-logo mt-5 w-full max-w-[520px] px-2">
+          <img
+            src={hackTheThingsLogo}
+            alt={hackathon.title || "Hack The Things"}
+            className="mx-auto h-auto w-full object-contain drop-shadow-[0_8px_18px_rgba(7,12,36,0.55)]"
+            draggable={false}
+          />
+        </div>
+
+        <p className="htt-hero-copy htt-hero-backdrop mt-5 max-w-2xl rounded-sm px-4 py-3 text-sm leading-relaxed text-[#F4F8FF] sm:text-base">
+          {hackathon.description}
+        </p>
+
+        <div className="htt-hero-meta mt-7 flex flex-wrap items-center justify-center gap-2.5">
+          <span className="htt-pill">
+            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{hackathon.venue}</span>
+          </span>
+          <span className="htt-pill tabular-nums">
+            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{dateRangeLabel}</span>
+          </span>
+          <span className="htt-pill tabular-nums">
+            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Team Size: {hackathon.minTeamSize}&ndash;{hackathon.maxTeamSize}
+            </span>
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function HackTheThingsSeaActions({
   hackathon,
   registrationOpen,
   countdown,
@@ -76,198 +153,65 @@ export function HackTheThingsHero({
   countdown: CountdownParts;
   onRegister: () => void;
 }) {
-  const tracksCount = hackathon.tracks?.length ?? 0;
   const notOpenedYet = Boolean(
     hackathon.registrationOpensAt &&
       new Date(hackathon.registrationOpensAt).getTime() > Date.now(),
   );
-  const regCue = formatRelativeDeadlineCue(
-    hackathon.registrationClosesAt,
-    "closes",
-  );
-  const subCue = formatRelativeDeadlineCue(
-    hackathon.submissionDeadline,
-    "closes",
-  );
 
   return (
-    <>
-      <section id="about" className="htt-hero px-4 py-10 sm:px-6 lg:py-14">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-block border-2 border-[hsl(222_47%_11%)] bg-[hsl(48_96%_56%)] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[hsl(222_47%_11%)]">
-                School of Instrumentation | DAVV Presents
-              </span>
-              <span className="inline-block border-2 border-[hsl(222_47%_11%)] bg-[hsl(0_0%_100%)] px-3 py-1 text-xs font-bold uppercase text-[hsl(222_47%_11%)]">
-                {hackathon.status.replace(/_/g, " ")}
-              </span>
-              {hackathon.status === "upcoming" ||
-              (notOpenedYet && hackathon.registrationOpensAt) ? (
-                <span className="inline-block border-2 border-[hsl(222_47%_11%)] bg-[hsl(214_90%_95%)] px-3 py-1 text-xs font-bold text-[hsl(214_80%_32%)] tabular-nums">
-                  Opens {formatDateTime(hackathon.registrationOpensAt)}
-                </span>
-              ) : null}
-            </div>
+    <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 pt-10 pb-8 text-center sm:px-6">
+      {registrationOpen ? (
+        <button
+          type="button"
+          onClick={onRegister}
+          className="htt-btn htt-btn--primary px-7 py-3.5 text-sm sm:text-base"
+        >
+          Register Team
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </button>
+      ) : notOpenedYet && hackathon.registrationOpensAt ? (
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          className="htt-btn htt-btn--secondary cursor-default opacity-95 text-sm"
+        >
+          Registration Opens {formatDateTime(hackathon.registrationOpensAt)}
+        </button>
+      ) : (
+        <span className="htt-pill">
+          Status: {hackathon.status.replace(/_/g, " ")}
+        </span>
+      )}
 
-            <h1 className="htt-display text-5xl leading-none text-[hsl(0_0%_100%)] drop-shadow-[4px_4px_0_hsl(222_47%_11%)] sm:text-6xl lg:text-7xl">
-              {hackathon.title}
-            </h1>
-
-            <p className="max-w-2xl whitespace-pre-line text-base leading-relaxed text-[hsl(45_55%_96%)] sm:text-lg">
-              {hackathon.description}
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              <span className="htt-pill">
-                <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Venue: {hackathon.venue}
-              </span>
-              <span className="htt-pill tabular-nums">
-                <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Starts: {formatDateTime(hackathon.startsAt)}
-              </span>
-              <span className="htt-pill tabular-nums">
-                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Ends: {formatDateTime(hackathon.endsAt)}
-              </span>
-              <span className="htt-pill tabular-nums">
-                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Team Size: {hackathon.minTeamSize}&ndash;{hackathon.maxTeamSize}
-              </span>
-            </div>
-
-            <div className="htt-countdown-box inline-flex flex-wrap items-center gap-4 px-4 py-3 tabular-nums">
-              <span className="text-xs font-extrabold uppercase tracking-wider">
-                {notOpenedYet
-                  ? "Registration Opens In (IST)"
-                  : countdown.started
-                    ? "Sprint Status"
-                    : "Starts In (IST)"}
-              </span>
-              {countdown.started ? (
-                <span className="text-base font-extrabold">
-                  {hackathon.status === "results_published"
-                    ? "Results Published"
-                    : "Event Underway / Completed"}
-                </span>
-              ) : (
-                <div className="flex items-center gap-3 text-center">
-                  {[
-                    { val: countdown.days, unit: "Days" },
-                    { val: countdown.hours, unit: "Hrs" },
-                    { val: countdown.minutes, unit: "Min" },
-                    { val: countdown.seconds, unit: "Sec" },
-                  ].map((item) => (
-                    <div key={item.unit} className="min-w-11">
-                      <div className="text-xl font-extrabold leading-none">
-                        {String(item.val).padStart(2, "0")}
-                      </div>
-                      <div className="text-[11px] font-bold uppercase">
-                        {item.unit}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-1 text-xs font-medium text-[hsl(45_55%_96%)] tabular-nums">
-              {hackathon.registrationOpensAt ? (
-                <p>
-                  Registration opens:{" "}
-                  {formatDateTime(hackathon.registrationOpensAt)}
-                </p>
-              ) : null}
-              <p>
-                Registration closes:{" "}
-                {formatDateTime(hackathon.registrationClosesAt)}
-                {regCue ? ` (${regCue})` : ""}
-              </p>
-              <p>
-                Submission deadline:{" "}
-                {formatDateTime(hackathon.submissionDeadline)}
-                {subCue ? ` (${subCue})` : ""}
-              </p>
-            </div>
-
-            {registrationOpen ? (
-              <div className="flex flex-wrap gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={onRegister}
-                  className="htt-btn htt-btn--primary text-sm"
-                >
-                  Register Team
-                </button>
-              </div>
-            ) : (hackathon.status === "upcoming" || notOpenedYet) &&
-              hackathon.registrationOpensAt ? (
-              <div className="flex flex-wrap gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled
-                  aria-disabled="true"
-                  className="htt-btn htt-btn--secondary cursor-default opacity-85 text-sm"
-                >
-                  Opens {formatDateTime(hackathon.registrationOpensAt)}
-                </button>
-              </div>
-            ) : null}
+      <div className="htt-countdown-box inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 tabular-nums">
+        <span className="htt-mono text-xs font-extrabold uppercase tracking-wider text-[#081038]">
+          {notOpenedYet
+            ? "Registration Opens In [IST]"
+            : countdown.started
+              ? "Sprint Status"
+              : "Starts In [IST]"}
+        </span>
+        {countdown.started ? (
+          <span className="htt-mono text-sm font-extrabold uppercase text-[#081038]">
+            {hackathon.status === "results_published"
+              ? "Results Published"
+              : hackathon.status === "judging"
+                ? "Judging In Progress"
+                : "Hackathon Live"}
+          </span>
+        ) : (
+          <div className="htt-mono flex items-center gap-3 text-lg font-extrabold text-[#081038] sm:text-xl">
+            <span>{String(countdown.days).padStart(2, "0")}d</span>
+            <span aria-hidden="true">:</span>
+            <span>{String(countdown.hours).padStart(2, "0")}h</span>
+            <span aria-hidden="true">:</span>
+            <span>{String(countdown.minutes).padStart(2, "0")}m</span>
+            <span aria-hidden="true">:</span>
+            <span>{String(countdown.seconds).padStart(2, "0")}s</span>
           </div>
-
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden border-4 border-[hsl(222_47%_11%)] bg-[hsl(222_76%_24%)] shadow-[6px_6px_0_hsl(222_47%_11%)]">
-              <img
-                src={hackathon.banner?.url || "/events/hack-the-things/cover.webp"}
-                alt={hackathon.banner?.alt || `${hackathon.title} event cover graphic`}
-                width={1600}
-                height={900}
-                className="aspect-video w-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section aria-label="Event highlights" className="htt-highlights">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-5 sm:px-6 md:grid-cols-4">
-          <div className="text-center">
-            <div className="htt-display text-3xl leading-none uppercase sm:text-4xl">
-              {hackathon.status.replace(/_/g, " ")}
-            </div>
-            <div className="mt-1 text-xs font-bold uppercase tracking-wider">
-              Live Phase
-            </div>
-          </div>
-          <div className="text-center">
-            <div className="htt-display text-3xl leading-none tabular-nums sm:text-4xl">
-              {tracksCount}
-            </div>
-            <div className="mt-1 text-xs font-bold uppercase tracking-wider">
-              Innovation Tracks
-            </div>
-          </div>
-          <div className="text-center">
-            <div className="htt-display text-3xl leading-none tabular-nums sm:text-4xl">
-              {hackathon.minTeamSize}&ndash;{hackathon.maxTeamSize}
-            </div>
-            <div className="mt-1 text-xs font-bold uppercase tracking-wider">
-              Members / Team
-            </div>
-          </div>
-          <div className="text-center">
-            <div className="htt-display text-3xl leading-none tabular-nums sm:text-4xl">
-              {hackathon.requiresPayment && hackathon.feeAmount != null
-                ? `Rs. ${hackathon.feeAmount}`
-                : "FREE"}
-            </div>
-            <div className="mt-1 text-xs font-bold uppercase tracking-wider">
-              Team Entry
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
+        )}
+      </div>
+    </div>
   );
 }

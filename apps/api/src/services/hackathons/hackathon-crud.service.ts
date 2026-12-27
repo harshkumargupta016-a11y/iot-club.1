@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
 import type {
-  EventProblemStatementDto,
   EventSubmissionRequirementsDto,
   HackathonDto,
   HackathonEligibility,
+  HackathonFaqDto,
   HackathonPrizeItemDto,
+  HackathonProblemStatementDto,
   HackathonScheduleSlotDto,
   UserRole,
 } from "@iot-club/shared";
@@ -52,6 +53,7 @@ export async function createHackathon(
   input: {
     title: string;
     slug?: string | undefined;
+    eyebrowText?: string | undefined;
     description: string;
     venue: string;
     startsAt: Date;
@@ -76,7 +78,14 @@ export async function createHackathon(
     tracks?: string[] | undefined;
     trackDescriptions?: Record<string, string> | undefined;
     schedule?: HackathonScheduleSlotDto[] | undefined;
-    problemStatements?: EventProblemStatementDto[] | undefined;
+    problemStatements?:
+      | Array<
+          Omit<HackathonProblemStatementDto, "description"> & {
+            description?: string | undefined;
+          }
+        >
+      | undefined;
+    faqs?: HackathonFaqDto[] | undefined;
     prizes?: string | HackathonPrizeItemDto[] | undefined;
     rulesUrl?: string | undefined;
     contactInfo?:
@@ -117,6 +126,7 @@ export async function createHackathon(
   const hackathon = await HackathonModel.create({
     title: input.title,
     slug,
+    ...(input.eyebrowText ? { eyebrowText: input.eyebrowText.trim() } : {}),
     description: input.description,
     venue: input.venue.trim(),
     status: "draft",
@@ -145,7 +155,11 @@ export async function createHackathon(
       ? { trackDescriptions: input.trackDescriptions }
       : {}),
     schedule: input.schedule ?? [],
-    problemStatements: input.problemStatements ?? [],
+    problemStatements: (input.problemStatements ?? []).map((ps) => ({
+      ...ps,
+      description: (ps.description || ps.summary || "").trim(),
+    })),
+    faqs: input.faqs ?? [],
     ...(input.prizes !== undefined ? { prizes: input.prizes } : {}),
     ...(input.rulesUrl ? { rulesUrl: input.rulesUrl } : {}),
     ...(cleanedContactInfo ? { contactInfo: cleanedContactInfo } : {}),
@@ -178,6 +192,7 @@ export async function updateHackathon(
   input: {
     title?: string | undefined;
     slug?: string | undefined;
+    eyebrowText?: string | null | undefined;
     description?: string | undefined;
     venue?: string | undefined;
     startsAt?: Date | undefined;
@@ -199,7 +214,14 @@ export async function updateHackathon(
     tracks?: string[] | undefined;
     trackDescriptions?: Record<string, string> | null | undefined;
     schedule?: HackathonScheduleSlotDto[] | undefined;
-    problemStatements?: EventProblemStatementDto[] | undefined;
+    problemStatements?:
+      | Array<
+          Omit<HackathonProblemStatementDto, "description"> & {
+            description?: string | undefined;
+          }
+        >
+      | undefined;
+    faqs?: HackathonFaqDto[] | undefined;
     prizes?: string | HackathonPrizeItemDto[] | null | undefined;
     rulesUrl?: string | null | undefined;
     contactInfo?:
@@ -285,6 +307,13 @@ export async function updateHackathon(
   }
   if (input.description !== undefined)
     hackathon.description = input.description;
+  if (input.eyebrowText !== undefined) {
+    if (input.eyebrowText === null || !input.eyebrowText.trim()) {
+      hackathon.set("eyebrowText", undefined);
+    } else {
+      hackathon.eyebrowText = input.eyebrowText.trim();
+    }
+  }
   if (input.venue !== undefined) {
     if (!input.venue.trim()) {
       throw validationError("Venue is required");
@@ -367,7 +396,13 @@ export async function updateHackathon(
   }
   if (input.schedule !== undefined) hackathon.schedule = input.schedule;
   if (input.problemStatements !== undefined) {
-    hackathon.problemStatements = input.problemStatements;
+    hackathon.problemStatements = input.problemStatements.map((ps) => ({
+      ...ps,
+      description: (ps.description || ps.summary || "").trim(),
+    }));
+  }
+  if (input.faqs !== undefined) {
+    hackathon.faqs = input.faqs;
   }
   if (input.prizes !== undefined) {
     if (input.prizes === null) hackathon.set("prizes", undefined);

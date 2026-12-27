@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import {
 	HACKATHON_ELIGIBILITIES,
 	type EventContactInfoDto,
-	type EventProblemStatementDto,
 	type HackathonDto,
 	type HackathonEligibility,
+	type HackathonFaqDto,
+	type HackathonProblemStatementDto,
 	type HackathonScheduleSlotDto,
 	type MediaAssetDto,
 } from "@iot-club/shared";
@@ -65,6 +66,7 @@ export function HackathonFormModal({
 	const [title, setTitle] = useState("");
 	const [slug, setSlug] = useState("");
 	const [slugTouched, setSlugTouched] = useState(false);
+	const [eyebrowText, setEyebrowText] = useState("");
 	const [description, setDescription] = useState("");
 	const [venue, setVenue] = useState("");
 	const [venueError, setVenueError] = useState<string | undefined>(undefined);
@@ -83,7 +85,8 @@ export function HackathonFormModal({
 	const [rubric, setRubric] = useState(DEFAULT_RUBRIC);
 	const [tracksRaw, setTracksRaw] = useState("");
 	const [schedule, setSchedule] = useState<HackathonScheduleSlotDto[]>([]);
-	const [problems, setProblems] = useState<EventProblemStatementDto[]>([]);
+	const [problems, setProblems] = useState<HackathonProblemStatementDto[]>([]);
+	const [faqs, setFaqs] = useState<HackathonFaqDto[]>([]);
 	const [prizes, setPrizes] = useState("");
 	const [rulesUrl, setRulesUrl] = useState("");
 	const [contactName, setContactName] = useState("");
@@ -115,6 +118,7 @@ export function HackathonFormModal({
 			setTitle(initial.title);
 			setSlug(initial.slug);
 			setSlugTouched(true);
+			setEyebrowText(initial.eyebrowText ?? "");
 			setDescription(initial.description);
 			setVenue(initial.venue);
 			setVenueError(undefined);
@@ -135,6 +139,7 @@ export function HackathonFormModal({
 			setTracksRaw((initial.tracks ?? []).join(", "));
 			setSchedule(initial.schedule ?? []);
 			setProblems(initial.problemStatements ?? []);
+			setFaqs(initial.faqs ?? []);
 			setPrizes(formatPrizesValue(initial.prizes));
 			setRulesUrl(initial.rulesUrl ?? "");
 			setContactName(initial.contactInfo?.name ?? "");
@@ -164,6 +169,7 @@ export function HackathonFormModal({
 			setTitle("");
 			setSlug("");
 			setSlugTouched(false);
+			setEyebrowText("");
 			setDescription("");
 			setVenue("");
 			setVenueError(undefined);
@@ -180,6 +186,7 @@ export function HackathonFormModal({
 			setTracksRaw("");
 			setSchedule([]);
 			setProblems([]);
+			setFaqs([]);
 			setPrizes("");
 			setRulesUrl("");
 			setContactName("");
@@ -247,9 +254,28 @@ export function HackathonFormModal({
 					.filter(Boolean),
 			),
 		);
-		const cleanedProblems = problems.filter(
-			(p) => p.track.trim() && p.title.trim() && p.description.trim(),
-		);
+		const cleanedProblems = problems
+			.map((p) => {
+				const summary = (p.summary ?? "").trim();
+				const descriptionText = (p.description || summary).trim();
+				return {
+					...(p.id?.trim() ? { id: p.id.trim() } : {}),
+					...(p.code?.trim() ? { code: p.code.trim() } : {}),
+					track: p.track.trim(),
+					title: p.title.trim(),
+					...(summary ? { summary } : {}),
+					description: descriptionText,
+					...(p.details?.trim() ? { details: p.details.trim() } : {}),
+					...(p.briefUrl?.trim() ? { briefUrl: p.briefUrl.trim() } : {}),
+				};
+			})
+			.filter((p) => p.track && p.title && p.description);
+		const cleanedFaqs = faqs
+			.map((f) => ({
+				question: f.question.trim(),
+				answer: f.answer.trim(),
+			}))
+			.filter((f) => f.question && f.answer);
 		const cleanedSchedule = schedule
 			.map((s) => ({
 				time: s.time.trim(),
@@ -269,6 +295,11 @@ export function HackathonFormModal({
 			{
 				title: title.trim(),
 				...(slug.trim() ? { slug: slug.trim() } : {}),
+				...(eyebrowText.trim()
+					? { eyebrowText: eyebrowText.trim() }
+					: mode === "edit"
+						? { eyebrowText: null }
+						: {}),
 				description: description.trim(),
 				venue: venue.trim(),
 				startsAt: fromLocalDateTimeInput(startsAt),
@@ -311,6 +342,7 @@ export function HackathonFormModal({
 				tracks,
 				schedule: cleanedSchedule,
 				problemStatements: cleanedProblems,
+				faqs: cleanedFaqs,
 				...(prizes.trim()
 					? { prizes: prizes.trim() }
 					: mode === "edit"
@@ -401,6 +433,14 @@ export function HackathonFormModal({
 						}}
 					/>
 				</div>
+				<Input
+					label="Eyebrow Text"
+					placeholder="SCHOOL OF INSTRUMENTATION PRESENTS"
+					value={eyebrowText}
+					onChange={(e) => {
+						setEyebrowText(e.target.value);
+					}}
+				/>
 				<Textarea
 					label="Description"
 					value={description}
@@ -517,6 +557,8 @@ export function HackathonFormModal({
 					setSchedule={setSchedule}
 					problems={problems}
 					setProblems={setProblems}
+					faqs={faqs}
+					setFaqs={setFaqs}
 					prizes={prizes}
 					setPrizes={setPrizes}
 					rulesUrl={rulesUrl}
