@@ -10,7 +10,7 @@ import {
 import { AuthProvider } from "../../lib/auth-context";
 import { Modal } from "../../components/ui/Primitives";
 import { EventParticipationModal } from "../events/EventParticipationForm";
-import { HackTheThingsHero } from "../hackathons/pages/hack-the-things/HackTheThingsSections";
+import { HackTheThingsSeaActions } from "../hackathons/pages/hack-the-things/HackTheThingsSections";
 import { PortalEvents } from "./PortalEvents";
 import { PublicEventsPage } from "./PublicEventsPage";
 
@@ -521,7 +521,7 @@ describe("PortalEvents & PublicEventsPage", () => {
     const upcomingHack = mockHackathons[1];
     if (!upcomingHack) throw new Error("Missing upcoming hackathon fixture");
     renderWithProviders(
-      <HackTheThingsHero
+      <HackTheThingsSeaActions
         hackathon={upcomingHack}
         registrationOpen={false}
         countdown={{ days: 1, hours: 2, minutes: 3, seconds: 4, started: false }}

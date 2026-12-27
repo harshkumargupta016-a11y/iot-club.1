@@ -8,12 +8,13 @@ import {
   HACKATHON_TEAM_STATUSES,
   PAYMENT_STATUSES,
   type EventContactInfoDto,
-  type EventProblemStatementDto,
   type EventSubmissionRequirementsDto,
   type HackathonEligibility,
+  type HackathonFaqDto,
   type HackathonMemberRole,
   type HackathonMemberStatus,
   type HackathonPrizeItemDto,
+  type HackathonProblemStatementDto,
   type HackathonProjectType,
   type HackathonScheduleSlotDto,
   type HackathonStatus,
@@ -31,6 +32,7 @@ interface IRubricCriterion {
 export interface IHackathon extends Document {
   title: string;
   slug: string;
+  eyebrowText?: string;
   description: string;
   venue: string;
   status: HackathonStatus;
@@ -55,7 +57,8 @@ export interface IHackathon extends Document {
   tracks: string[];
   trackDescriptions?: Map<string, string>;
   schedule: HackathonScheduleSlotDto[];
-  problemStatements: EventProblemStatementDto[];
+  problemStatements: HackathonProblemStatementDto[];
+  faqs: HackathonFaqDto[];
   prizes?: string | HackathonPrizeItemDto[];
   rulesUrl?: string;
   contactInfo?: EventContactInfoDto;
@@ -82,6 +85,7 @@ const hackathonSchema = new Schema<IHackathon>(
       lowercase: true,
       maxlength: 140,
     },
+    eyebrowText: { type: String, trim: true, maxlength: 120 },
     description: { type: String, required: true, trim: true, maxlength: 6000 },
     venue: { type: String, required: true, trim: true, maxlength: 240 },
     status: {
@@ -144,14 +148,31 @@ const hackathonSchema = new Schema<IHackathon>(
       type: [
         new Schema(
           {
+            id: { type: String, trim: true, maxlength: 60 },
+            code: { type: String, trim: true, maxlength: 40 },
             track: { type: String, required: true, trim: true, maxlength: 80 },
             title: { type: String, required: true, trim: true, maxlength: 160 },
+            summary: { type: String, trim: true, maxlength: 600 },
             description: {
               type: String,
               required: true,
               trim: true,
               maxlength: 2000,
             },
+            details: { type: String, trim: true, maxlength: 4000 },
+            briefUrl: { type: String, trim: true, maxlength: 500 },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    faqs: {
+      type: [
+        new Schema(
+          {
+            question: { type: String, required: true, trim: true, maxlength: 240 },
+            answer: { type: String, required: true, trim: true, maxlength: 2000 },
           },
           { _id: false },
         ),

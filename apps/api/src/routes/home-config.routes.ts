@@ -14,6 +14,7 @@ import {
 } from "../middleware/upload.js";
 import { validateRequest } from "../middleware/validate.js";
 import {
+  getHeroSelectableItems,
   getHomePage,
   updateHomePageConfig,
   uploadHomeLogoMedia,
@@ -27,6 +28,16 @@ homeConfigRouter.get(
   asyncHandler(async (_req, res) => {
     const data = await getHomePage();
     sendSuccess(res, 200, data);
+  }),
+);
+
+homeConfigRouter.get(
+  "/hero-options",
+  requireAuth,
+  requireRole("admin"),
+  asyncHandler(async (_req, res) => {
+    const items = await getHeroSelectableItems();
+    sendSuccess(res, 200, items);
   }),
 );
 

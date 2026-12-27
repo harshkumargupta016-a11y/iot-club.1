@@ -6,6 +6,7 @@ import {
   DEFAULT_FOOTER_LINKS,
   DEFAULT_HOME_PAGE_CONFIG,
   updateHomePageConfigSchema,
+  type HeroSelectableItemDto,
   type HomePageConfigDto,
   type HomePageResponseDto,
   type HomePersonDto,
@@ -34,6 +35,8 @@ type EditorTab = "hero" | "projects" | "people" | "join";
 function toDraftInput(config: HomePageConfigDto): UpdateHomePageConfigInput {
   return {
     navbarLogo: config.navbarLogo ? { ...config.navbarLogo } : null,
+    heroMode: config.heroMode,
+    heroSlides: config.heroSlides.map((s) => ({ ...s })),
     hero: { ...config.hero },
     about: { ...config.about },
     projectsSection: {
@@ -113,6 +116,13 @@ export function HomeConfigAdminPage() {
     queryKey: ["projects", "home-editor"],
     queryFn: async () =>
       (await apiRequest<ProjectDto[]>("/projects?limit=100")).data,
+  });
+
+  const heroOptionsQuery = useQuery({
+    queryKey: ["home-hero-options"],
+    queryFn: async () =>
+      (await apiRequest<HeroSelectableItemDto[]>("/home-config/hero-options"))
+        .data,
   });
 
   useEffect(() => {
@@ -400,6 +410,8 @@ export function HomeConfigAdminPage() {
           setDraft={setDraft}
           uploadingLogo={uploadingLogo}
           onNavbarLogoUpload={handleNavbarLogoUpload}
+          heroOptions={heroOptionsQuery.data ?? []}
+          heroOptionsLoading={heroOptionsQuery.isLoading}
         />
       ) : null}
 

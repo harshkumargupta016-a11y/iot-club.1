@@ -1,15 +1,17 @@
 import type {
   EventContactInfoDto,
-  EventProblemStatementDto,
   EventSubmissionRequirementsDto,
   HackathonEligibility,
+  HackathonFaqDto,
   HackathonPrizeItemDto,
+  HackathonProblemStatementDto,
   HackathonScheduleSlotDto,
 } from "@iot-club/shared";
 
 export interface HackathonFormPayload {
   title: string;
   slug?: string;
+  eyebrowText?: string | null;
   description: string;
   venue: string;
   startsAt: string;
@@ -34,7 +36,8 @@ export interface HackathonFormPayload {
   tracks: string[];
   trackDescriptions?: Record<string, string> | null;
   schedule: HackathonScheduleSlotDto[];
-  problemStatements: EventProblemStatementDto[];
+  problemStatements: HackathonProblemStatementDto[];
+  faqs: HackathonFaqDto[];
   prizes?: string | HackathonPrizeItemDto[] | null;
   rulesUrl?: string | null;
   contactInfo?: EventContactInfoDto | null;

@@ -1,18 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { HomeNavbarLogoDto } from "@iot-club/shared";
-import iotLogo from "../../../../assets/portal/iot_club_logo.webp";
+import seaTexture from "../../../../assets/hack-the-things/sea-texture.png";
 import {
   ErrorBanner,
   LoadingSkeleton,
 } from "../../../../components/ui/Primitives";
 import { ApiClientError, apiRequest } from "../../../../lib/api-client";
+import { PortalFooter } from "../../../portal/PortalFooter";
+import "../../../portal/styles/layout-shell.css";
 import type { HackathonDetailResponse } from "../../../shared/query-types";
 import { HackTheThingsDetails } from "./HackTheThingsDetails";
+import { HackTheThingsProblemsSection } from "./HackTheThingsProblemsSection";
 import {
   HackTheThingsHeader,
   HackTheThingsHero,
+  HackTheThingsSeaActions,
   type CountdownParts,
 } from "./HackTheThingsSections";
 import "./hack-the-things.css";
@@ -39,13 +45,14 @@ function computeCountdown(
 
 export function HackTheThingsPage() {
   const navigate = useNavigate();
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const homeConfigQuery = useQuery({
     queryKey: ["public-home-config"],
     queryFn: async () =>
       (
         await apiRequest<{ config: { navbarLogo?: HomeNavbarLogoDto | null } }>(
-          "/home",
+          "/home-config",
         )
       ).data,
   });
@@ -84,6 +91,50 @@ export function HackTheThingsPage() {
     };
   }, [countdownTarget]);
 
+  useEffect(() => {
+    if (!hackathon || !pageRef.current) return undefined;
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return undefined;
+    }
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.from(".htt-hero-label, .htt-hero-logo, .htt-hero-copy, .htt-hero-meta", {
+        y: 22,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      const cards = gsap.utils.toArray<HTMLElement>(".htt-stagger-card");
+      if (cards.length > 0) {
+        gsap.from(cards, {
+          y: 24,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".htt-stagger-grid",
+            start: "top 85%",
+            once: true,
+          },
+        });
+      }
+    }, pageRef);
+
+    return () => {
+      ctx.revert();
+    };
+  }, [hackathon]);
+
   const registrationOpen = Boolean(
     hackathon &&
       hackathon.status === "registration_open" &&
@@ -104,11 +155,12 @@ export function HackTheThingsPage() {
     hackathonQuery.error.status === 404;
 
   return (
-    <div className="htt-page">
+    <div ref={pageRef} className="htt-page relative">
       <HackTheThingsHeader
-        logoSrc={homeConfigQuery.data?.config.navbarLogo?.url || iotLogo}
+        logoSrc={homeConfigQuery.data?.config.navbarLogo?.url}
         logoAlt={homeConfigQuery.data?.config.navbarLogo?.alt || "IoT Club"}
         registerTo={registerTo}
+        registrationOpen={registrationOpen}
         registrationOpensAt={
           hackathon?.status === "upcoming" || notOpenedYet
             ? hackathon?.registrationOpensAt
@@ -118,38 +170,31 @@ export function HackTheThingsPage() {
 
       <main>
         {hackathonQuery.isLoading ? (
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <LoadingSkeleton rows={5} />
+          <div className="mx-auto max-w-6xl px-4 pt-28 pb-16 sm:px-6">
+            <LoadingSkeleton rows={4} />
           </div>
-        ) : isNotFound ? (
-          <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-            <div className="htt-card space-y-4 p-6 text-center">
-              <h1 className="htt-display text-4xl">Event Not Found</h1>
-              <p className="text-sm text-[hsl(220_22%_30%)]">
-                This hackathon has not been published yet or is unavailable.
+        ) : isNotFound || !hackathon ? (
+          <div className="mx-auto max-w-3xl px-4 pt-28 pb-16 sm:px-6">
+            <div className="htt-card space-y-4 p-8 text-center">
+              <h1 className="htt-display htt-card__title text-4xl font-extrabold uppercase">
+                Hack The Things
+              </h1>
+              <p className="htt-card__muted text-sm">
+                This hackathon event is not currently published or open for
+                viewing.
               </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                <Link to="/hackathons" className="htt-btn htt-btn--primary text-xs">
-                  Browse Hackathons
-                </Link>
-                <Link to="/events" className="htt-btn htt-btn--secondary text-xs">
-                  Browse Events
-                </Link>
-              </div>
+              <Link to="/events" className="htt-btn htt-btn--primary text-sm">
+                Browse Club Events
+              </Link>
             </div>
           </div>
-        ) : hackathonQuery.isError || !hackathon ? (
-          <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+        ) : hackathonQuery.isError ? (
+          <div className="mx-auto max-w-3xl px-4 pt-28 pb-16 sm:px-6">
             <ErrorBanner
               message={
                 hackathonQuery.error instanceof ApiClientError
                   ? hackathonQuery.error.message
-                  : "Failed to load hackathon details."
-              }
-              requestId={
-                hackathonQuery.error instanceof ApiClientError
-                  ? hackathonQuery.error.requestId
-                  : undefined
+                  : "Failed to load Hack The Things details."
               }
               onRetry={() => {
                 void hackathonQuery.refetch();
@@ -158,24 +203,35 @@ export function HackTheThingsPage() {
           </div>
         ) : (
           <>
-            <HackTheThingsHero
-              hackathon={hackathon}
-              registrationOpen={registrationOpen}
-              countdown={countdown}
-              onRegister={() => {
-                handleRegister();
-              }}
-            />
-            <HackTheThingsDetails
-              hackathon={hackathon}
-              registrationOpen={registrationOpen}
-              onSelectTrack={(track) => {
-                handleRegister(track || undefined);
-              }}
-            />
+            <HackTheThingsHero hackathon={hackathon} />
+
+            <div
+              className="htt-sea-section"
+              style={{ backgroundImage: `url(${seaTexture})` }}
+            >
+              <HackTheThingsSeaActions
+                hackathon={hackathon}
+                registrationOpen={registrationOpen}
+                countdown={countdown}
+                onRegister={() => {
+                  handleRegister();
+                }}
+              />
+              <HackTheThingsProblemsSection
+                hackathon={hackathon}
+                registrationOpen={registrationOpen}
+                onSelectTrack={(track) => {
+                  handleRegister(track);
+                }}
+              />
+            </div>
+
+            <HackTheThingsDetails hackathon={hackathon} />
           </>
         )}
       </main>
+
+      <PortalFooter />
     </div>
   );
 }

@@ -65,6 +65,7 @@ export function toHackathonDto(doc: IHackathon): HackathonDto {
     id: doc._id.toString(),
     title: doc.title,
     slug: doc.slug,
+    ...(doc.eyebrowText ? { eyebrowText: doc.eyebrowText } : {}),
     description: doc.description,
     venue: doc.venue || "TBA",
     status: doc.status,
@@ -111,7 +112,26 @@ export function toHackathonDto(doc: IHackathon): HackathonDto {
         }
       : {}),
     ...(doc.problemStatements.length > 0
-      ? { problemStatements: doc.problemStatements }
+      ? {
+          problemStatements: doc.problemStatements.map((ps) => ({
+            ...(ps.id ? { id: ps.id } : {}),
+            ...(ps.code ? { code: ps.code } : {}),
+            track: ps.track,
+            title: ps.title,
+            ...(ps.summary ? { summary: ps.summary } : {}),
+            description: ps.description || ps.summary || "",
+            ...(ps.details ? { details: ps.details } : {}),
+            ...(ps.briefUrl ? { briefUrl: ps.briefUrl } : {}),
+          })),
+        }
+      : {}),
+    ...(Array.isArray(doc.faqs) && doc.faqs.length > 0
+      ? {
+          faqs: doc.faqs.map((faq) => ({
+            question: faq.question,
+            answer: faq.answer,
+          })),
+        }
       : {}),
     ...(doc.prizes !== undefined &&
     (typeof doc.prizes === "string"

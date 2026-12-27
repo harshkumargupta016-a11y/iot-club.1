@@ -1,11 +1,29 @@
 import type { Dispatch, SetStateAction } from "react";
 import type {
-	EventProblemStatementDto,
+	HackathonFaqDto,
+	HackathonProblemStatementDto,
 	HackathonScheduleSlotDto,
 } from "@iot-club/shared";
-import { Plus, Trash2 } from "lucide-react";
-import { Button, Input, Textarea } from "../../../components/ui/Primitives";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import {
+	Button,
+	Input,
+	Select,
+	Textarea,
+} from "../../../components/ui/Primitives";
 import type { RubricItem } from "./hackathon-form-types";
+
+function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
+	const nextIndex = index + delta;
+	if (nextIndex < 0 || nextIndex >= items.length) return items;
+	const copy = [...items];
+	const current = copy[index];
+	const target = copy[nextIndex];
+	if (current === undefined || target === undefined) return items;
+	copy[index] = target;
+	copy[nextIndex] = current;
+	return copy;
+}
 
 interface HackathonFormCollectionsProps {
 	isDraftOrCreate: boolean;
@@ -15,8 +33,10 @@ interface HackathonFormCollectionsProps {
 	setTracksRaw: (v: string) => void;
 	schedule: HackathonScheduleSlotDto[];
 	setSchedule: Dispatch<SetStateAction<HackathonScheduleSlotDto[]>>;
-	problems: EventProblemStatementDto[];
-	setProblems: Dispatch<SetStateAction<EventProblemStatementDto[]>>;
+	problems: HackathonProblemStatementDto[];
+	setProblems: Dispatch<SetStateAction<HackathonProblemStatementDto[]>>;
+	faqs: HackathonFaqDto[];
+	setFaqs: Dispatch<SetStateAction<HackathonFaqDto[]>>;
 	prizes: string;
 	setPrizes: (v: string) => void;
 	rulesUrl: string;
@@ -49,6 +69,8 @@ export function HackathonFormCollections({
 	setSchedule,
 	problems,
 	setProblems,
+	faqs,
+	setFaqs,
 	prizes,
 	setPrizes,
 	rulesUrl,
@@ -263,7 +285,14 @@ export function HackathonFormCollections({
 						onClick={() => {
 							setProblems((prev) => [
 								...prev,
-								{ track: "", title: "", description: "" },
+								{
+									code: `PS ${String(prev.length + 1).padStart(2, "0")}`,
+									track: "",
+									title: "",
+									summary: "",
+									description: "",
+									details: "",
+								},
 							]);
 						}}
 					>
@@ -271,55 +300,240 @@ export function HackathonFormCollections({
 						Add Statement
 					</Button>
 				</div>
-				{problems.map((prob, idx) => (
+				{(() => {
+					const parsedTracks = Array.from(
+						new Set(
+							tracksRaw
+								.split(",")
+								.map((t) => t.trim())
+								.filter(Boolean),
+						),
+					);
+					return problems.map((prob, idx) => (
+						<div
+							key={idx}
+							className="space-y-2 rounded border border-line bg-surface p-3"
+						>
+							<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+								<Input
+									label="Code"
+									placeholder="e.g. PS 01"
+									value={prob.code ?? ""}
+									onChange={(e) => {
+										const val = e.target.value;
+										setProblems((prev) =>
+											prev.map((p, i) => (i === idx ? { ...p, code: val } : p)),
+										);
+									}}
+								/>
+								{parsedTracks.length > 0 ? (
+									<Select
+										label="Track"
+										value={prob.track}
+										onChange={(e) => {
+											const val = e.target.value;
+											setProblems((prev) =>
+												prev.map((p, i) =>
+													i === idx ? { ...p, track: val } : p,
+												),
+											);
+										}}
+									>
+										<option value="">Select track...</option>
+										{parsedTracks.map((t) => (
+											<option key={t} value={t}>
+												{t}
+											</option>
+										))}
+										{prob.track && !parsedTracks.includes(prob.track) ? (
+											<option value={prob.track}>{prob.track}</option>
+										) : null}
+									</Select>
+								) : (
+									<Input
+										label="Track"
+										value={prob.track}
+										onChange={(e) => {
+											const val = e.target.value;
+											setProblems((prev) =>
+												prev.map((p, i) =>
+													i === idx ? { ...p, track: val } : p,
+												),
+											);
+										}}
+									/>
+								)}
+								<Input
+									label="Title"
+									value={prob.title}
+									onChange={(e) => {
+										const val = e.target.value;
+										setProblems((prev) =>
+											prev.map((p, i) =>
+												i === idx ? { ...p, title: val } : p,
+											),
+										);
+									}}
+								/>
+							</div>
+							<Textarea
+								label="Summary (Card)"
+								placeholder="Concise 1–2 line challenge summary..."
+								value={prob.summary ?? prob.description}
+								onChange={(e) => {
+									const val = e.target.value;
+									setProblems((prev) =>
+										prev.map((p, i) =>
+											i === idx ? { ...p, summary: val, description: val } : p,
+										),
+									);
+								}}
+							/>
+							<Textarea
+								label="Full Brief Details (Modal, optional)"
+								placeholder="Detailed context, constraints, and expected deliverables..."
+								value={prob.details ?? ""}
+								onChange={(e) => {
+									const val = e.target.value;
+									setProblems((prev) =>
+										prev.map((p, i) => (i === idx ? { ...p, details: val } : p)),
+									);
+								}}
+							/>
+							<Input
+								label="External Brief URL (optional)"
+								placeholder="https://..."
+								value={prob.briefUrl ?? ""}
+								onChange={(e) => {
+									const val = e.target.value;
+									setProblems((prev) =>
+										prev.map((p, i) =>
+											i === idx ? { ...p, briefUrl: val } : p,
+										),
+									);
+								}}
+							/>
+							<div className="flex flex-wrap items-center gap-1">
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									disabled={idx === 0}
+									aria-label="Move statement up"
+									onClick={() => {
+										setProblems((prev) => moveItem(prev, idx, -1));
+									}}
+								>
+									<ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									disabled={idx === problems.length - 1}
+									aria-label="Move statement down"
+									onClick={() => {
+										setProblems((prev) => moveItem(prev, idx, 1));
+									}}
+								>
+									<ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={() => {
+										setProblems((prev) => prev.filter((_, i) => i !== idx));
+									}}
+								>
+									Remove Statement
+								</Button>
+							</div>
+						</div>
+					));
+				})()}
+			</div>
+
+			<div className="space-y-2 rounded-md border border-line bg-subtle p-3">
+				<div className="flex items-center justify-between">
+					<span className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+						Frequently Asked Questions (FAQs)
+					</span>
+					<Button
+						type="button"
+						variant="secondary"
+						size="sm"
+						onClick={() => {
+							setFaqs((prev) => [...prev, { question: "", answer: "" }]);
+						}}
+					>
+						<Plus className="h-3.5 w-3.5" aria-hidden="true" />
+						Add FAQ
+					</Button>
+				</div>
+				{faqs.map((faq, idx) => (
 					<div
 						key={idx}
-						className="space-y-2 rounded border border-line bg-surface p-2"
+						className="space-y-2 rounded border border-line bg-surface p-3"
 					>
-						<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-							<Input
-								label="Track"
-								value={prob.track}
-								onChange={(e) => {
-									const val = e.target.value;
-									setProblems((prev) =>
-										prev.map((p, i) => (i === idx ? { ...p, track: val } : p)),
-									);
-								}}
-							/>
-							<Input
-								label="Title"
-								value={prob.title}
-								onChange={(e) => {
-									const val = e.target.value;
-									setProblems((prev) =>
-										prev.map((p, i) => (i === idx ? { ...p, title: val } : p)),
-									);
-								}}
-							/>
-						</div>
-						<Textarea
-							label="Description"
-							value={prob.description}
+						<Input
+							label="Question"
+							placeholder="e.g., Who is eligible to participate?"
+							value={faq.question}
 							onChange={(e) => {
 								const val = e.target.value;
-								setProblems((prev) =>
-									prev.map((p, i) =>
-										i === idx ? { ...p, description: val } : p,
-									),
+								setFaqs((prev) =>
+									prev.map((f, i) => (i === idx ? { ...f, question: val } : f)),
 								);
 							}}
 						/>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							onClick={() => {
-								setProblems((prev) => prev.filter((_, i) => i !== idx));
+						<Textarea
+							label="Answer"
+							placeholder="Clear, concise answer..."
+							value={faq.answer}
+							onChange={(e) => {
+								const val = e.target.value;
+								setFaqs((prev) =>
+									prev.map((f, i) => (i === idx ? { ...f, answer: val } : f)),
+								);
 							}}
-						>
-							Remove Statement
-						</Button>
+						/>
+						<div className="flex flex-wrap items-center gap-1">
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={idx === 0}
+								aria-label="Move FAQ up"
+								onClick={() => {
+									setFaqs((prev) => moveItem(prev, idx, -1));
+								}}
+							>
+								<ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+							</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={idx === faqs.length - 1}
+								aria-label="Move FAQ down"
+								onClick={() => {
+									setFaqs((prev) => moveItem(prev, idx, 1));
+								}}
+							>
+								<ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+							</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								onClick={() => {
+									setFaqs((prev) => prev.filter((_, i) => i !== idx));
+								}}
+							>
+								Remove FAQ
+							</Button>
+						</div>
 					</div>
 				))}
 			</div>

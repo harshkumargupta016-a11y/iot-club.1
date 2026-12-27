@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 import {
   DEFAULT_FOOTER_LINKS,
   DEFAULT_HOME_PAGE_CONFIG,
+  type EventType,
+  type HeroMode,
+  type HeroSelectableItemDto,
+  type HeroSlideConfigDto,
+  type HeroSlideDto,
   type HomePageConfigDto,
   type HomePageResponseDto,
   type ProjectDto,
@@ -10,6 +15,8 @@ import {
 } from "@iot-club/shared";
 import { getLogger } from "../config/logger.js";
 import { withTransaction } from "../db/connection.js";
+import { EventModel } from "../db/models/event.model.js";
+import { HackathonModel } from "../db/models/hackathon.model.js";
 import {
   HomePageConfigModel,
   type IHomePageConfig,
@@ -66,6 +73,12 @@ function toHomeConfigDto(doc: IHomePageConfig | null): HomePageConfigDto {
           alt: doc.navbarLogo.alt,
         }
       : null,
+    heroMode: doc.heroMode === "featured" ? "featured" : "default",
+    heroSlides: (doc.heroSlides ?? []).map((slide) => ({
+      targetType: slide.targetType,
+      targetId: slide.targetId.toString(),
+      ...(slide.ctaLabel ? { ctaLabel: slide.ctaLabel } : {}),
+    })),
     hero: {
       eyebrow: resolveDefaultText(
         doc.hero.eyebrow,
@@ -194,13 +207,196 @@ async function resolveFeaturedProjects(
   return ordered;
 }
 
+const EVENT_BADGE_LABELS: Record<EventType, string> = {
+  workshop: "Workshop",
+  session: "Session",
+  competition: "Competition",
+  seminar: "Seminar",
+  meetup: "Meetup",
+};
+
+function formatEventBadge(type: EventType | undefined): string {
+  if (!type) return "Event";
+  return EVENT_BADGE_LABELS[type];
+}
+
+function deduplicateHeroSlides(
+  slides: HeroSlideConfigDto[],
+): HeroSlideConfigDto[] {
+  const seen = new Set<string>();
+  const unique: HeroSlideConfigDto[] = [];
+  for (const slide of slides) {
+    const key = `${slide.targetType}:${slide.targetId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const trimmedCta = slide.ctaLabel?.trim();
+    unique.push({
+      targetType: slide.targetType,
+      targetId: slide.targetId,
+      ...(trimmedCta ? { ctaLabel: trimmedCta } : {}),
+    });
+  }
+  return unique;
+}
+
+async function resolveHeroSlides(
+  slides: HeroSlideConfigDto[],
+): Promise<HeroSlideDto[]> {
+  if (slides.length === 0) {
+    return [];
+  }
+
+  const eventIds = slides
+    .filter((s) => s.targetType === "event")
+    .map((s) => new mongoose.Types.ObjectId(s.targetId));
+  const hackathonIds = slides
+    .filter((s) => s.targetType === "hackathon")
+    .map((s) => new mongoose.Types.ObjectId(s.targetId));
+
+  const [eventDocs, hackathonDocs] = await Promise.all([
+    eventIds.length > 0
+      ? EventModel.find({
+          _id: { $in: eventIds },
+          isPublic: true,
+          status: { $in: ["published", "completed"] },
+        })
+          .select(
+            "title slug type startsAt registrationOpensAt registrationClosesAt venue banner status",
+          )
+          .lean()
+      : Promise.resolve([]),
+    hackathonIds.length > 0
+      ? HackathonModel.find({
+          _id: { $in: hackathonIds },
+          status: { $nin: ["draft", "cancelled", "archived"] },
+        })
+          .select(
+            "title slug startsAt registrationClosesAt venue banner status",
+          )
+          .lean()
+      : Promise.resolve([]),
+  ]);
+
+  const now = Date.now();
+  const eventsById = new Map(
+    eventDocs.map((doc) => [doc._id.toString(), doc]),
+  );
+  const hackathonsById = new Map(
+    hackathonDocs.map((doc) => [doc._id.toString(), doc]),
+  );
+
+  const hydrated: HeroSlideDto[] = [];
+  for (const slide of slides) {
+    if (slide.targetType === "event") {
+      const ev = eventsById.get(slide.targetId);
+      if (!ev) continue;
+      const opensMs = new Date(ev.registrationOpensAt).getTime();
+      const closesMs = new Date(ev.registrationClosesAt).getTime();
+      const isOpen =
+        ev.status === "published" && now >= opensMs && now <= closesMs;
+      const defaultCta = isOpen ? "Register Now" : "Explore Event";
+      hydrated.push({
+        id: ev._id.toString(),
+        targetType: "event",
+        badge: formatEventBadge(ev.type),
+        title: ev.title,
+        startsAt: new Date(ev.startsAt).toISOString(),
+        venue: ev.venue,
+        coverImageUrl: ev.banner?.url ?? null,
+        ctaLabel: slide.ctaLabel?.trim() || defaultCta,
+        ctaPath: ev.slug
+          ? `/events/${ev.slug}`
+          : `/events/${ev._id.toString()}`,
+      });
+    } else {
+      const hack = hackathonsById.get(slide.targetId);
+      if (!hack) continue;
+      const closesMs = new Date(hack.registrationClosesAt).getTime();
+      const isOpen = hack.status === "registration_open" && now <= closesMs;
+      const defaultCta = isOpen ? "Register Now" : "View Details";
+      hydrated.push({
+        id: hack._id.toString(),
+        targetType: "hackathon",
+        badge: "Hackathon",
+        title: hack.title,
+        startsAt: new Date(hack.startsAt).toISOString(),
+        venue: hack.venue,
+        coverImageUrl: hack.banner?.url ?? null,
+        ctaLabel: slide.ctaLabel?.trim() || defaultCta,
+        ctaPath: hack.slug
+          ? `/events/${hack.slug}`
+          : `/hackathons/${hack._id.toString()}`,
+      });
+    }
+  }
+
+  return hydrated;
+}
+
+export async function getHeroSelectableItems(): Promise<
+  HeroSelectableItemDto[]
+> {
+  const [events, hackathons] = await Promise.all([
+    EventModel.find({
+      isPublic: true,
+      status: { $in: ["published", "completed"] },
+    })
+      .select("title slug type startsAt venue banner status")
+      .sort({ startsAt: -1 })
+      .lean(),
+    HackathonModel.find({
+      status: { $nin: ["draft", "cancelled", "archived"] },
+    })
+      .select("title slug startsAt venue banner status")
+      .sort({ startsAt: -1 })
+      .lean(),
+  ]);
+
+  const items: HeroSelectableItemDto[] = [
+    ...events.map((ev) => ({
+      id: ev._id.toString(),
+      title: ev.title,
+      targetType: "event" as const,
+      badge: formatEventBadge(ev.type),
+      status: ev.status,
+      slug: ev.slug || null,
+      coverImageUrl: ev.banner?.url ?? null,
+      startsAt: new Date(ev.startsAt).toISOString(),
+      venue: ev.venue,
+    })),
+    ...hackathons.map((hack) => ({
+      id: hack._id.toString(),
+      title: hack.title,
+      targetType: "hackathon" as const,
+      badge: "Hackathon",
+      status: hack.status,
+      slug: hack.slug || null,
+      coverImageUrl: hack.banner?.url ?? null,
+      startsAt: new Date(hack.startsAt).toISOString(),
+      venue: hack.venue,
+    })),
+  ];
+
+  items.sort(
+    (a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime(),
+  );
+  return items;
+}
+
 export async function getHomePage(): Promise<HomePageResponseDto> {
   const doc = await HomePageConfigModel.findOne({ key: "primary" });
   const config = toHomeConfigDto(doc);
-  const featuredProjects = await resolveFeaturedProjects(
-    config.projectsSection.featuredProjectIds,
-  );
-  return { config, featuredProjects };
+  const [featuredProjects, heroSlides] = await Promise.all([
+    resolveFeaturedProjects(config.projectsSection.featuredProjectIds),
+    config.heroMode === "featured"
+      ? resolveHeroSlides(config.heroSlides)
+      : Promise.resolve([]),
+  ]);
+  const effectiveHeroMode: HeroMode =
+    config.heroMode === "featured" && heroSlides.length > 0
+      ? "featured"
+      : "default";
+  return { config, featuredProjects, effectiveHeroMode, heroSlides };
 }
 
 export async function updateHomePageConfig(
@@ -226,6 +422,39 @@ export async function updateHomePageConfig(
     if (validCount !== uniqueProjectIds.length) {
       throw badRequest(
         "One or more selected featured projects do not exist or are not publicly visible (active/completed)",
+      );
+    }
+  }
+
+  const uniqueSlides = deduplicateHeroSlides(input.heroSlides);
+  const eventSlideIds = uniqueSlides
+    .filter((s) => s.targetType === "event")
+    .map((s) => new mongoose.Types.ObjectId(s.targetId));
+  const hackathonSlideIds = uniqueSlides
+    .filter((s) => s.targetType === "hackathon")
+    .map((s) => new mongoose.Types.ObjectId(s.targetId));
+
+  if (eventSlideIds.length > 0) {
+    const validEventsCount = await EventModel.countDocuments({
+      _id: { $in: eventSlideIds },
+      isPublic: true,
+      status: { $in: ["published", "completed"] },
+    });
+    if (validEventsCount !== eventSlideIds.length) {
+      throw badRequest(
+        "One or more selected hero events do not exist or are not publicly visible",
+      );
+    }
+  }
+
+  if (hackathonSlideIds.length > 0) {
+    const validHackathonsCount = await HackathonModel.countDocuments({
+      _id: { $in: hackathonSlideIds },
+      status: { $nin: ["draft", "cancelled", "archived"] },
+    });
+    if (validHackathonsCount !== hackathonSlideIds.length) {
+      throw badRequest(
+        "One or more selected hero hackathons do not exist or are not publicly visible",
       );
     }
   }
@@ -256,6 +485,8 @@ export async function updateHomePageConfig(
   const normalizedPayload: UpdateHomePageConfigInput = {
     ...input,
     navbarLogo: normalizedLogo,
+    heroMode: input.heroMode,
+    heroSlides: uniqueSlides,
     projectsSection: {
       ...input.projectsSection,
       featuredProjectIds: uniqueProjectIds,
@@ -298,6 +529,12 @@ export async function updateHomePageConfig(
       {
         $set: {
           key: "primary",
+          heroMode: normalizedPayload.heroMode,
+          heroSlides: uniqueSlides.map((s) => ({
+            targetType: s.targetType,
+            targetId: new mongoose.Types.ObjectId(s.targetId),
+            ...(s.ctaLabel ? { ctaLabel: s.ctaLabel } : {}),
+          })),
           hero: normalizedPayload.hero,
           about: normalizedPayload.about,
           projectsSection: {
@@ -327,6 +564,8 @@ export async function updateHomePageConfig(
         targetType: "HomePageConfig",
         targetId: saved._id.toString(),
         after: {
+          heroMode: normalizedPayload.heroMode,
+          heroSlidesCount: uniqueSlides.length,
           peopleCount: normalizedPeople.length,
           featuredProjectIds: uniqueProjectIds,
           socialLinksCount: normalizedPayload.socialLinks.length,
@@ -358,10 +597,17 @@ export async function updateHomePageConfig(
   }
 
   const config = toHomeConfigDto(updatedDoc);
-  const featuredProjects = await resolveFeaturedProjects(
-    config.projectsSection.featuredProjectIds,
-  );
-  return { config, featuredProjects };
+  const [featuredProjects, heroSlides] = await Promise.all([
+    resolveFeaturedProjects(config.projectsSection.featuredProjectIds),
+    config.heroMode === "featured"
+      ? resolveHeroSlides(config.heroSlides)
+      : Promise.resolve([]),
+  ]);
+  const effectiveHeroMode: HeroMode =
+    config.heroMode === "featured" && heroSlides.length > 0
+      ? "featured"
+      : "default";
+  return { config, featuredProjects, effectiveHeroMode, heroSlides };
 }
 
 export async function uploadHomePersonMedia(
