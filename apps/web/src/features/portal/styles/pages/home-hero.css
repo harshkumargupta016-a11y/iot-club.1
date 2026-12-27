@@ -80,10 +80,10 @@
   font-size: clamp(0.7rem, 1.05vw, 0.875rem);
   font-weight: 700;
   line-height: 1.4;
-  color: #f4f8ff;
+  color: var(--portal-hero-eyebrow);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  text-shadow: 1.5px 1.5px 0 rgba(8, 16, 48, 0.78);
+  text-shadow: 1.5px 1.5px 0 var(--portal-hero-eyebrow-shadow);
   max-width: 90%;
   margin: 0 auto 0.625rem;
   text-align: center;

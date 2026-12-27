@@ -103,6 +103,42 @@
   --portal-hero-slide-control-bg: rgba(16, 22, 38, 0.72);
   --portal-hero-slide-control-border: rgba(255, 255, 255, 0.28);
   --portal-hero-slide-dot: rgba(255, 255, 255, 0.42);
+  --portal-hero-eyebrow: #f4f8ff;
+  --portal-hero-eyebrow-shadow: rgba(8, 16, 48, 0.78);
+
+  /* Hack The Things Microsite Tokens */
+  --htt-sky-top: #0f2167;
+  --htt-sea-base: #1677e8;
+  --htt-navy: #081038;
+  --htt-navy-glass: rgba(8, 16, 56, 0.85);
+  --htt-black: var(--portal-dark);
+  --htt-card: #dcebfa;
+  --htt-card-inner: #cde1f7;
+  --htt-card-border-subtle: rgba(20, 27, 41, 0.18);
+  --htt-border: #141b29;
+  --htt-shadow-color: #070910;
+  --htt-yellow: #ffd633;
+  --htt-cyan: #5ce1e6;
+  --htt-text-dark: #141b29;
+  --htt-text-muted: #38465e;
+  --htt-text-light: #f4f8ff;
+  --htt-text-light-sub: #c7d8ff;
+  --htt-hero-backdrop-bg: rgba(8, 16, 56, 0.56);
+  --htt-hero-backdrop-border: rgba(244, 248, 255, 0.18);
+  --htt-hero-logo-shadow: drop-shadow(0 8px 18px rgba(7, 12, 36, 0.55));
+  --htt-sea-fade: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.52) 50%,
+    var(--htt-black) 100%
+  );
+  --htt-grid-line: rgba(255, 255, 255, 0.04);
+  --htt-grid-fade: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    var(--htt-black) 100%
+  );
+  --htt-modal-scrim: rgba(7, 12, 36, 0.75);
 }
 
 @media (prefers-color-scheme: dark) {

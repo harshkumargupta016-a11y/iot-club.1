@@ -104,7 +104,7 @@ export function HackTheThingsHero({
       style={{ backgroundImage: `url(${heroPixelSky})` }}
     >
       <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-        <p className="htt-hero-label htt-mono inline-block border-2 border-[#0A0F2C] bg-[#081038]/85 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-[#FFD633] shadow-[3px_3px_0_#070C24] sm:text-sm">
+        <p className="htt-hero-label htt-mono inline-block px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] sm:text-sm">
           {eyebrow}
         </p>
 
@@ -112,12 +112,12 @@ export function HackTheThingsHero({
           <img
             src={hackTheThingsLogo}
             alt={hackathon.title || "Hack The Things"}
-            className="mx-auto h-auto w-full object-contain drop-shadow-[0_8px_18px_rgba(7,12,36,0.55)]"
+            className="htt-hero-logo__img mx-auto h-auto w-full object-contain"
             draggable={false}
           />
         </div>
 
-        <p className="htt-hero-copy htt-hero-backdrop mt-5 max-w-2xl rounded-sm px-4 py-3 text-sm leading-relaxed text-[#F4F8FF] sm:text-base">
+        <p className="htt-hero-copy htt-hero-backdrop mt-5 max-w-2xl rounded-sm px-4 py-3 text-sm leading-relaxed sm:text-base">
           {hackathon.description}
         </p>
 
@@ -185,7 +185,7 @@ export function HackTheThingsSeaActions({
       )}
 
       <div className="htt-countdown-box inline-flex flex-wrap items-center justify-center gap-4 px-5 py-3 tabular-nums">
-        <span className="htt-mono text-xs font-extrabold uppercase tracking-wider text-[#081038]">
+        <span className="htt-mono htt-countdown-text text-xs font-extrabold uppercase tracking-wider">
           {notOpenedYet
             ? "Registration Opens In [IST]"
             : countdown.started
@@ -193,7 +193,7 @@ export function HackTheThingsSeaActions({
               : "Starts In [IST]"}
         </span>
         {countdown.started ? (
-          <span className="htt-mono text-sm font-extrabold uppercase text-[#081038]">
+          <span className="htt-mono htt-countdown-text text-sm font-extrabold uppercase">
             {hackathon.status === "results_published"
               ? "Results Published"
               : hackathon.status === "judging"
@@ -201,7 +201,7 @@ export function HackTheThingsSeaActions({
                 : "Hackathon Live"}
           </span>
         ) : (
-          <div className="htt-mono flex items-center gap-3 text-lg font-extrabold text-[#081038] sm:text-xl">
+          <div className="htt-mono htt-countdown-text flex items-center gap-3 text-lg font-extrabold sm:text-xl">
             <span>{String(countdown.days).padStart(2, "0")}d</span>
             <span aria-hidden="true">:</span>
             <span>{String(countdown.hours).padStart(2, "0")}h</span>

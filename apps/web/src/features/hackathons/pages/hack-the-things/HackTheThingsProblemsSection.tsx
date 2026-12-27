@@ -97,13 +97,13 @@ export function HackTheThingsProblemsSection({
       className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6"
     >
       <div className="mb-8 space-y-2 text-center">
-        <p className="htt-mono text-xs font-bold uppercase tracking-[0.18em] text-[#5CE1E6] sm:text-sm">
+        <p className="htt-mono htt-problems__eyebrow text-xs font-bold uppercase tracking-[0.18em] sm:text-sm">
           Choose Your Challenge
         </p>
-        <h2 className="htt-display text-4xl font-extrabold uppercase text-[#F4F8FF] drop-shadow-[3px_3px_0_#070C24] sm:text-5xl">
+        <h2 className="htt-display htt-problems__heading text-4xl font-extrabold uppercase sm:text-5xl">
           Problem Statements
         </h2>
-        <p className="mx-auto max-w-2xl text-sm text-[#C7D8FF] sm:text-base">
+        <p className="htt-problems__sub mx-auto max-w-2xl text-sm sm:text-base">
           {registrationOpen
             ? "Explore the challenges below and open any brief to pre-select its track during team registration."
             : "Official problem statements and tracks for this hackathon."}
@@ -151,7 +151,7 @@ export function HackTheThingsProblemsSection({
           role="dialog"
           aria-modal="true"
           aria-labelledby="htt-brief-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#070C24]/75 p-4"
+          className="htt-modal-scrim fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setActiveBrief(null);
@@ -159,14 +159,14 @@ export function HackTheThingsProblemsSection({
           }}
         >
           <div className="htt-card flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden">
-            <div className="flex items-start justify-between gap-4 border-b-2 border-[#0A0F2C] px-5 py-4 sm:px-6">
+            <div className="htt-modal-header flex items-start justify-between gap-4 px-5 py-4 sm:px-6">
               <div className="space-y-1.5">
                 <span className="htt-badge">
                   {activeBrief.code} | {activeBrief.track}
                 </span>
                 <h3
                   id="htt-brief-title"
-                  className="text-xl font-extrabold text-[#0B132B]"
+                  className="htt-card__title text-xl font-extrabold"
                 >
                   {activeBrief.title}
                 </h3>
@@ -177,20 +177,20 @@ export function HackTheThingsProblemsSection({
                   setActiveBrief(null);
                 }}
                 aria-label="Close brief"
-                className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center border-2 border-[#0A0F2C] bg-[#F4F8FF] text-[#0B132B] hover:bg-[#FFD633]"
+                className="htt-modal-close inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-[#334155] sm:px-6">
+            <div className="htt-card__muted flex-1 space-y-4 overflow-y-auto px-5 py-5 text-sm leading-relaxed sm:px-6">
               <p className="whitespace-pre-line">{activeBrief.details}</p>
               {activeBrief.briefUrl ? (
                 <a
                   href={activeBrief.briefUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-bold text-[#0B132B] underline"
+                  className="htt-card__title inline-flex items-center gap-1.5 font-bold underline"
                 >
                   Open External Brief Document
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -198,7 +198,7 @@ export function HackTheThingsProblemsSection({
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t-2 border-[#0A0F2C] px-5 py-4 sm:px-6">
+            <div className="htt-modal-footer flex flex-wrap items-center justify-end gap-2 px-5 py-4 sm:px-6">
               <button
                 type="button"
                 onClick={() => {

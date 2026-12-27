@@ -176,10 +176,10 @@ export function HackTheThingsPage() {
         ) : isNotFound || !hackathon ? (
           <div className="mx-auto max-w-3xl px-4 pt-28 pb-16 sm:px-6">
             <div className="htt-card space-y-4 p-8 text-center">
-              <h1 className="htt-display text-4xl font-extrabold uppercase text-[#0B132B]">
+              <h1 className="htt-display htt-card__title text-4xl font-extrabold uppercase">
                 Hack The Things
               </h1>
-              <p className="text-sm text-[#334155]">
+              <p className="htt-card__muted text-sm">
                 This hackathon event is not currently published or open for
                 viewing.
               </p>
