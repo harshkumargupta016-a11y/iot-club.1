@@ -3,16 +3,21 @@ import type {
   EventProblemStatementDto,
   EventSubmissionRequirementsDto,
   HackathonDto,
+  HackathonEligibility,
   HackathonPrizeItemDto,
   HackathonScheduleSlotDto,
   UserRole,
 } from "@iot-club/shared";
-import { HackathonModel } from "../../db/models/hackathon.model.js";
+import {
+  HackathonModel,
+  HackathonTeamModel,
+} from "../../db/models/hackathon.model.js";
 import {
   cleanContactInfo,
   generateUniqueSlug,
 } from "../../lib/domain-helpers.js";
 import {
+  badRequest,
   conflict,
   forbidden,
   notFound,
@@ -56,6 +61,7 @@ export async function createHackathon(
     submissionDeadline: Date;
     minTeamSize: number;
     maxTeamSize: number;
+    eligibility?: HackathonEligibility | undefined;
     rubric: Array<{
       key: string;
       label: string;
@@ -121,6 +127,7 @@ export async function createHackathon(
     submissionDeadline: input.submissionDeadline,
     minTeamSize: input.minTeamSize,
     maxTeamSize: input.maxTeamSize,
+    eligibility: input.eligibility ?? "open",
     rubric: input.rubric,
     requiresPayment,
     ...(requiresPayment && input.feeAmount != null
@@ -180,6 +187,7 @@ export async function updateHackathon(
     submissionDeadline?: Date | undefined;
     minTeamSize?: number | undefined;
     maxTeamSize?: number | undefined;
+    eligibility?: HackathonEligibility | undefined;
     rubric?:
       | Array<{ key: string; label: string; maxScore: number; weight: number }>
       | undefined;
@@ -390,6 +398,34 @@ export async function updateHackathon(
     } else {
       hackathon.submissionRequirements = input.submissionRequirements;
     }
+  }
+  if (input.eligibility !== undefined) {
+    if (
+      input.eligibility === "college" &&
+      (hackathon.eligibility ?? "open") !== "college"
+    ) {
+      const missingEnrollmentTeam = await HackathonTeamModel.findOne({
+        hackathonId: hackathon._id,
+        status: { $ne: "disqualified" },
+        roster: {
+          $elemMatch: {
+            $or: [
+              { enrollmentNumber: { $exists: false } },
+              { enrollmentNumber: "" },
+              { enrollmentNumber: null },
+            ],
+          },
+        },
+      })
+        .select("_id")
+        .lean();
+      if (missingEnrollmentTeam) {
+        throw badRequest(
+          "Cannot switch eligibility to college while existing teams have members without enrollment numbers",
+        );
+      }
+    }
+    hackathon.eligibility = input.eligibility;
   }
 
   await hackathon.save();

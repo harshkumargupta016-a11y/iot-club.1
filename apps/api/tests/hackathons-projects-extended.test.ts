@@ -251,7 +251,15 @@ describe("Events, Hackathons & Projects Extended Fields", () => {
     await request(ctx.app)
       .post(`/api/v1/hackathons/${hack.id}/teams`)
       .set("Authorization", `Bearer ${member1.accessToken}`)
-      .send({ name: "Wrong Track Team", track: "Blockchain" })
+      .send({
+        name: "Wrong Track Team",
+        track: "Blockchain",
+        leader: {
+          fullName: "Team Leader",
+          enrollmentNumber: "23BTEXT1",
+          phone: "9876543210",
+        },
+      })
       .expect(400);
 
     // Create team & paid registration
@@ -263,6 +271,11 @@ describe("Events, Hackathons & Projects Extended Fields", () => {
         track: "Edge AI",
         projectType: "hardware",
         needsPowerSocket: true,
+        leader: {
+          fullName: "Team Leader",
+          enrollmentNumber: "23BTEXT1",
+          phone: "9876543210",
+        },
       })
       .expect(201);
     const createdTeam = (teamRes.body as { data: HackathonTeamDto }).data;
@@ -270,7 +283,8 @@ describe("Events, Hackathons & Projects Extended Fields", () => {
     expect(createdTeam.projectType).toBe("hardware");
     expect(createdTeam.needsPowerSocket).toBe(true);
     const teamId = createdTeam.id;
-    const leaderMemberId = createdTeam.members[0]?.id ?? "";
+    const leaderMemberId =
+      createdTeam.roster[0]?.id ?? createdTeam.members[0]?.id ?? "";
 
     // Team check-in toggle by core
     await request(ctx.app)

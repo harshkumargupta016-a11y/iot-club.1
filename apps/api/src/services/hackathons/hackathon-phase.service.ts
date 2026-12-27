@@ -78,6 +78,7 @@ export function toHackathonDto(doc: IHackathon): HackathonDto {
     submissionDeadline: doc.submissionDeadline.toISOString(),
     minTeamSize: doc.minTeamSize,
     maxTeamSize: doc.maxTeamSize,
+    eligibility: doc.eligibility ?? "open",
     rubric: doc.rubric.map((r) => ({
       key: r.key,
       label: r.label,
@@ -254,6 +255,114 @@ export async function backfillRequiredHackathonFields(): Promise<{
   return { updatedCount };
 }
 
+/**
+ * Idempotently backfills `roster` and normalized `memberEmails` on legacy
+ * HackathonTeam documents from HackathonTeamMember + User records.
+ */
+export async function backfillHackathonTeamRosters(): Promise<{
+  updatedCount: number;
+}> {
+  const teams = await HackathonTeamModel.find({
+    $or: [
+      { memberEmails: { $exists: false } },
+      { memberEmails: { $size: 0 } },
+      { memberEnrollmentNumbers: { $exists: false } },
+    ],
+  }).select(
+    "_id createdBy roster memberEmails memberEnrollmentNumbers leaderCheckedIn leaderCheckedInAt",
+  );
+
+  if (teams.length === 0) {
+    return { updatedCount: 0 };
+  }
+
+  const teamIds = teams.map((t) => t._id);
+  const legacyMembers = await HackathonTeamMemberModel.find({
+    teamId: { $in: teamIds },
+    status: "active",
+  }).lean();
+
+  const userIds = new Set<string>();
+  for (const t of teams) {
+    userIds.add(t.createdBy.toString());
+  }
+  for (const m of legacyMembers) {
+    userIds.add(m.userId.toString());
+  }
+  const users = await UserModel.find({
+    _id: { $in: Array.from(userIds) },
+  })
+    .select("_id fullName email enrollmentNumber department yearOfStudy")
+    .lean();
+  const userMap = new Map(users.map((u) => [u._id.toString(), u]));
+
+  let updatedCount = 0;
+  for (const team of teams) {
+    const teamLegacy = legacyMembers.filter(
+      (m) => m.teamId.toString() === team._id.toString(),
+    );
+    const leaderUser = userMap.get(team.createdBy.toString());
+    const legacyLeader = teamLegacy.find((m) => m.role === "leader");
+
+    const rosterEntries =
+      team.roster.length > 0
+        ? team.roster
+        : teamLegacy
+            .filter((m) => m.role !== "leader")
+            .map((m) => {
+              const u = userMap.get(m.userId.toString());
+              return {
+                role: "member" as const,
+                fullName: u?.fullName ?? "Teammate",
+                enrollmentNumber: (u?.enrollmentNumber ?? "LEGACY").trim().toUpperCase(),
+                email: (u?.email ?? "").trim().toLowerCase(),
+                phone: "0000000000",
+                ...(u?.department ? { branch: u.department } : {}),
+                ...(u?.yearOfStudy != null ? { year: u.yearOfStudy } : {}),
+                checkedIn: m.checkedIn,
+                ...(m.checkedInAt ? { checkedInAt: m.checkedInAt } : {}),
+              };
+            })
+            .filter((entry) => entry.email.length > 0);
+
+    const emails = Array.from(
+      new Set(
+        [
+          leaderUser ? leaderUser.email.trim().toLowerCase() : "",
+          ...rosterEntries.map((r) => r.email.trim().toLowerCase()),
+        ].filter(Boolean),
+      ),
+    );
+    const enrollmentNumbers = Array.from(
+      new Set(
+        [
+          leaderUser?.enrollmentNumber?.trim().toUpperCase() ?? "",
+          ...rosterEntries.map((r) => (r.enrollmentNumber ?? "").trim().toUpperCase()),
+        ].filter((val) => val.length > 0 && val !== "LEGACY"),
+      ),
+    );
+
+    const updateSet: Record<string, unknown> = {
+      memberEmails: emails,
+      memberEnrollmentNumbers: enrollmentNumbers,
+    };
+    if (team.roster.length === 0 && rosterEntries.length > 0) {
+      updateSet["roster"] = rosterEntries;
+    }
+    if (legacyLeader && team.leaderCheckedIn == null) {
+      updateSet["leaderCheckedIn"] = legacyLeader.checkedIn;
+      if (legacyLeader.checkedInAt) {
+        updateSet["leaderCheckedInAt"] = legacyLeader.checkedInAt;
+      }
+    }
+
+    await HackathonTeamModel.updateOne({ _id: team._id }, { $set: updateSet });
+    updatedCount += 1;
+  }
+
+  return { updatedCount };
+}
+
 export async function syncDueHackathonPhases(
   now: Date = new Date(),
 ): Promise<void> {
@@ -398,27 +507,20 @@ export async function transitionHackathonStatus(
 
   if (nextStatus === "results_published") {
     try {
-      const leaderMembers = await HackathonTeamMemberModel.find({
+      const registeredTeams = await HackathonTeamModel.find({
         hackathonId: hackathon._id,
-        role: "leader",
-        status: "active",
+        status: { $ne: "disqualified" },
       })
-        .select("teamId userId")
+        .select("createdBy")
         .lean();
 
-      const seenTeamIds = new Set<string>();
-      const leadUserIds: mongoose.Types.ObjectId[] = [];
       const seenUserIds = new Set<string>();
-
-      for (const m of leaderMembers) {
-        const teamId = m.teamId.toString();
-        const userId = m.userId.toString();
-        if (seenTeamIds.has(teamId) || seenUserIds.has(userId)) {
-          continue;
-        }
-        seenTeamIds.add(teamId);
+      const leadUserIds: mongoose.Types.ObjectId[] = [];
+      for (const team of registeredTeams) {
+        const userId = team.createdBy.toString();
+        if (seenUserIds.has(userId)) continue;
         seenUserIds.add(userId);
-        leadUserIds.push(m.userId);
+        leadUserIds.push(team.createdBy);
       }
 
       if (leadUserIds.length > 0) {

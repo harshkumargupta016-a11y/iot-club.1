@@ -216,16 +216,6 @@ describe("M-09 Negative & Concurrency Regression Tests", () => {
       email: "m1-race@iot.edu",
       role: "member",
     });
-    const m2 = await createUserAndLogin(ctx.app, {
-      fullName: "Member Two",
-      email: "m2-race@iot.edu",
-      role: "member",
-    });
-    const m3 = await createUserAndLogin(ctx.app, {
-      fullName: "Member Three",
-      email: "m3-race@iot.edu",
-      role: "member",
-    });
 
     // 1. Concurrent attendance revocation -> exactly 1 reversal transaction
     const now = Date.now();
@@ -300,30 +290,52 @@ describe("M-09 Negative & Concurrency Regression Tests", () => {
     const teamRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${hackId}/teams`)
       .set("Authorization", `Bearer ${m1.accessToken}`)
-      .send({ name: "Two Max Team", track: "IoT" });
+      .send({
+        name: "Two Max Team",
+        track: "IoT",
+        leader: {
+          fullName: "Member One",
+          enrollmentNumber: "23BTM09L1",
+          phone: "9876543210",
+        },
+      });
     const teamId = (teamRes.body as Envelope<{ id: string }>).data.id;
 
-    await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/invite`)
+    const updateValidRes = await request(ctx.app)
+      .patch(`/api/v1/hackathons/${hackId}/teams/${teamId}`)
       .set("Authorization", `Bearer ${m1.accessToken}`)
-      .send({ userId: m2.userId });
-    await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/invite`)
-      .set("Authorization", `Bearer ${m1.accessToken}`)
-      .send({ userId: m3.userId });
+      .send({
+        roster: [
+          {
+            fullName: "Teammate One",
+            enrollmentNumber: "23BTCSE101",
+            email: "tm1@iot.edu",
+            phone: "9876543210",
+          },
+        ],
+      });
+    expect(updateValidRes.status).toBe(200);
 
-    const acceptResults = await Promise.all([
-      request(ctx.app)
-        .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/accept`)
-        .set("Authorization", `Bearer ${m2.accessToken}`),
-      request(ctx.app)
-        .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/accept`)
-        .set("Authorization", `Bearer ${m3.accessToken}`),
-    ]);
-    const accept200s = acceptResults.filter((r) => r.status === 200);
-    const accept409s = acceptResults.filter((r) => r.status === 409);
-    expect(accept200s).toHaveLength(1);
-    expect(accept409s).toHaveLength(1);
+    const updateOverMaxRes = await request(ctx.app)
+      .patch(`/api/v1/hackathons/${hackId}/teams/${teamId}`)
+      .set("Authorization", `Bearer ${m1.accessToken}`)
+      .send({
+        roster: [
+          {
+            fullName: "Teammate One",
+            enrollmentNumber: "23BTCSE101",
+            email: "tm1@iot.edu",
+            phone: "9876543210",
+          },
+          {
+            fullName: "Teammate Two",
+            enrollmentNumber: "23BTCSE102",
+            email: "tm2@iot.edu",
+            phone: "9876543211",
+          },
+        ],
+      });
+    expect(updateOverMaxRes.status).toBe(409);
 
     // 3. Concurrent project image uploads at 5-image cap
     const projRes = await request(ctx.app)

@@ -33,14 +33,6 @@ describe("P2.1-P2.2 Hackathons, Announcements, Notifications & QR Check-In", () 
       fullName: "Leader",
       email: "m1@iot.edu",
     });
-    const m2 = await createUserAndLogin(ctx.app, {
-      fullName: "Member Two",
-      email: "m2@iot.edu",
-    });
-    const m3 = await createUserAndLogin(ctx.app, {
-      fullName: "Extra Member",
-      email: "m3@iot.edu",
-    });
     const judge = await createUserAndLogin(ctx.app, {
       fullName: "Judge User",
       email: "judge@iot.edu",
@@ -79,7 +71,15 @@ describe("P2.1-P2.2 Hackathons, Announcements, Notifications & QR Check-In", () 
     const teamRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${hackId}/teams`)
       .set("Authorization", `Bearer ${m1.accessToken}`)
-      .send({ name: "Silicon Squad", track: "Hardware" });
+      .send({
+        name: "Silicon Squad",
+        track: "Hardware",
+        leader: {
+          fullName: "Leader",
+          enrollmentNumber: "23BTP2L1",
+          phone: "9876543210",
+        },
+      });
     expect(teamRes.status).toBe(201);
     const teamId = (teamRes.body as { data: { id: string } }).data.id;
 
@@ -96,25 +96,43 @@ describe("P2.1-P2.2 Hackathons, Announcements, Notifications & QR Check-In", () 
       .send({ userId: m1.userId });
     expect(coiAssign.status).toBe(409);
 
-    // Invite m2 & m3; m2 accepts (size = 2), m3 blocked by maxTeamSize (409)
-    await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/invite`)
+    // Updating roster above maxTeamSize (2) -> 409
+    const overMaxRes = await request(ctx.app)
+      .patch(`/api/v1/hackathons/${hackId}/teams/${teamId}`)
       .set("Authorization", `Bearer ${m1.accessToken}`)
-      .send({ userId: m2.userId });
-    await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/invite`)
+      .send({
+        roster: [
+          {
+            fullName: "Teammate Two",
+            enrollmentNumber: "23BTCSE202",
+            email: "m2-roster@iot.edu",
+            phone: "9876543210",
+          },
+          {
+            fullName: "Teammate Three",
+            enrollmentNumber: "23BTCSE203",
+            email: "m3-roster@iot.edu",
+            phone: "9876543211",
+          },
+        ],
+      });
+    expect(overMaxRes.status).toBe(409);
+
+    // Updating roster within min..max (size = 2) -> 200
+    const validRosterRes = await request(ctx.app)
+      .patch(`/api/v1/hackathons/${hackId}/teams/${teamId}`)
       .set("Authorization", `Bearer ${m1.accessToken}`)
-      .send({ userId: m3.userId });
-
-    const accept2 = await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/accept`)
-      .set("Authorization", `Bearer ${m2.accessToken}`);
-    expect(accept2.status).toBe(200);
-
-    const accept3 = await request(ctx.app)
-      .post(`/api/v1/hackathons/${hackId}/teams/${teamId}/accept`)
-      .set("Authorization", `Bearer ${m3.accessToken}`);
-    expect(accept3.status).toBe(409);
+      .send({
+        roster: [
+          {
+            fullName: "Teammate Two",
+            enrollmentNumber: "23BTCSE202",
+            email: "m2-roster@iot.edu",
+            phone: "9876543210",
+          },
+        ],
+      });
+    expect(validRosterRes.status).toBe(200);
 
     // Register team -> 200
     const finalReg = await request(ctx.app)

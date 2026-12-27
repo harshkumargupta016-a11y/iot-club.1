@@ -7,11 +7,11 @@ import {
   createHackathonTeamSchema,
   hackathonPaymentsQuerySchema,
   idParamSchema,
-  inviteHackathonMemberSchema,
   objectIdSchema,
   registerHackathonTeamSchema,
   resubmitHackathonPaymentSchema,
   submitEvaluationSchema,
+  updateHackathonTeamSchema,
   upsertSubmissionSchema,
   verifyPaymentSchema,
 } from "@iot-club/shared";
@@ -29,16 +29,15 @@ import {
 } from "../middleware/upload.js";
 import { validateRequest } from "../middleware/validate.js";
 import {
-  acceptHackathonInvite,
   assignHackathonJudge,
   checkInHackathonMember,
   createHackathonTeam,
   evaluateHackathonSubmission,
   exportHackathonPaymentsCsv,
   finalizeTeamRegistration,
-  inviteHackathonMember,
   listHackathonPaymentQueue,
   resendHackathonPaymentConfirmationEmail,
+  updateHackathonTeam,
   uploadHackathonTeamPaymentScreenshot,
   upsertHackathonSubmission,
   verifyHackathonTeamPayment,
@@ -81,46 +80,26 @@ hackathonsTeamsRouter.post(
   }),
 );
 
-hackathonsTeamsRouter.post(
-  "/:id/teams/:teamId/invite",
+hackathonsTeamsRouter.patch(
+  "/:id/teams/:teamId",
   requireAuth,
   requireRole(...MEMBER_PARTICIPATION_ROLES),
   validateRequest({
     params: teamParamsSchema,
-    body: inviteHackathonMemberSchema,
+    body: updateHackathonTeamSchema,
   }),
   asyncHandler(async (req, res) => {
     const auth = requireAuthContext(req);
     const params = req.params as ReturnType<typeof teamParamsSchema.parse>;
-    const body = req.body as ReturnType<
-      typeof inviteHackathonMemberSchema.parse
-    >;
-    await inviteHackathonMember(
+    const body = req.body as ReturnType<typeof updateHackathonTeamSchema.parse>;
+    const updated = await updateHackathonTeam(
       auth.userId,
       auth.role,
       params.id,
       params.teamId,
       body,
     );
-    sendSuccess(res, 201, { invited: true });
-  }),
-);
-
-hackathonsTeamsRouter.post(
-  "/:id/teams/:teamId/accept",
-  requireAuth,
-  requireRole(...MEMBER_PARTICIPATION_ROLES),
-  validateRequest({ params: teamParamsSchema }),
-  asyncHandler(async (req, res) => {
-    const auth = requireAuthContext(req);
-    const params = req.params as ReturnType<typeof teamParamsSchema.parse>;
-    await acceptHackathonInvite(
-      auth.userId,
-      auth.role,
-      params.id,
-      params.teamId,
-    );
-    sendSuccess(res, 200, { joined: true });
+    sendSuccess(res, 200, updated);
   }),
 );
 

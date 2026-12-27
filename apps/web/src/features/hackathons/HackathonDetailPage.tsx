@@ -24,6 +24,11 @@ import { HackathonDetailsSections } from "./components/HackathonDetailsSections"
 import { HackathonDetailModals } from "./components/HackathonDetailModals";
 import { HackathonHeaderCard } from "./components/HackathonHeaderCard";
 import { HackathonTeamsPanel } from "./components/HackathonTeamsPanel";
+import {
+  buildLeaderFormState,
+  type LeaderFormState,
+  type RosterFormRow,
+} from "./components/HackathonRosterEditor";
 import { HackathonSubmissionsPanel } from "./components/HackathonSubmissionsPanel";
 import { HackathonAssignJudgeCard } from "./components/HackathonJudgesPanel";
 import {
@@ -58,8 +63,10 @@ export function HackathonDetailPage() {
     "",
   );
   const [needsPowerSocket, setNeedsPowerSocket] = useState(false);
-  const [inviteUserId, setInviteUserId] = useState("");
-  const [inviteEmail, setInviteEmail] = useState("");
+  const [leaderForm, setLeaderForm] = useState<LeaderFormState>(() =>
+    buildLeaderFormState(user),
+  );
+  const [rosterRows, setRosterRows] = useState<RosterFormRow[]>([]);
   const [utrNumber, setUtrNumber] = useState("");
   const [nonRefundableAccepted, setNonRefundableAccepted] = useState(false);
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
@@ -183,8 +190,7 @@ export function HackathonDetailPage() {
     updateHackathonMutation,
     deleteHackathonMutation,
     createTeamMutation,
-    inviteMutation,
-    acceptMutation,
+    updateTeamMutation,
     registerTeamMutation,
     resubmitPaymentMutation,
     verifyPaymentMutation,
@@ -206,10 +212,10 @@ export function HackathonDetailPage() {
     setProjectType,
     needsPowerSocket,
     setNeedsPowerSocket,
-    inviteUserId,
-    setInviteUserId,
-    inviteEmail,
-    setInviteEmail,
+    leaderForm,
+    setLeaderForm,
+    rosterRows,
+    setRosterRows,
     utrNumber,
     setUtrNumber,
     nonRefundableAccepted,
@@ -267,17 +273,27 @@ export function HackathonDetailPage() {
 
   const { hackathon, teams, submissions } = detailQuery.data;
   const isJudge = Boolean(detailQuery.data.isJudge);
-  const myTeam = teams.find((t) =>
-    t.members.some((m) => m.userId === user?.id && m.status === "active"),
+  const myTeam = teams.find(
+    (t) =>
+      t.createdBy === user?.id ||
+      t.members.some((m) => m.userId === user?.id && m.status === "active"),
   );
-  const myInvitedTeams = teams.filter((t) =>
-    t.members.some((m) => m.userId === user?.id && m.status === "invited"),
+  const isMyTeamLeader = Boolean(
+    user?.id &&
+      (myTeam?.createdBy === user.id ||
+        myTeam?.members.some(
+          (m) =>
+            m.userId === user.id &&
+            m.role === "leader" &&
+            m.status === "active",
+        )),
   );
-  const isMyTeamLeader =
-    myTeam?.members.some(
-      (m) =>
-        m.userId === user?.id && m.role === "leader" && m.status === "active",
-    ) ?? false;
+  const isRegistrationLocked =
+    hackathon.status !== "registration_open" ||
+    Boolean(
+      hackathon.registrationClosesAt &&
+        Date.now() > new Date(hackathon.registrationClosesAt).getTime(),
+    );
 
   const paymentRows = (paymentsQuery.data?.items ?? []).map(
     hackathonTeamToVerificationRow,
@@ -332,11 +348,7 @@ export function HackathonDetailPage() {
         }}
         onSelectPhase={setPendingPhase}
         myTeam={myTeam}
-        myInvitedTeams={myInvitedTeams}
-        acceptPending={acceptMutation.isPending}
-        onAcceptInvite={(teamId) => {
-          acceptMutation.mutate(teamId);
-        }}
+        isRegistrationLocked={isRegistrationLocked}
       />
 
       <div
@@ -407,6 +419,10 @@ export function HackathonDetailPage() {
         <HackathonTeamsPanel
           hackathonStatus={hackathon.status}
           registrationOpensAt={hackathon.registrationOpensAt}
+          registrationClosesAt={hackathon.registrationClosesAt}
+          minTeamSize={hackathon.minTeamSize}
+          maxTeamSize={hackathon.maxTeamSize}
+          eligibility={hackathon.eligibility}
           tracks={hackathon.tracks ?? []}
           requiresPayment={hackathon.requiresPayment}
           feeAmount={hackathon.feeAmount}
@@ -420,6 +436,7 @@ export function HackathonDetailPage() {
           isJudge={isJudge}
           isAdmin={isStaff}
           currentUserId={user?.id}
+          profileUser={user}
           teamName={teamName}
           setTeamName={setTeamName}
           teamTrack={teamTrack}
@@ -428,10 +445,10 @@ export function HackathonDetailPage() {
           setProjectType={setProjectType}
           needsPowerSocket={needsPowerSocket}
           setNeedsPowerSocket={setNeedsPowerSocket}
-          inviteUserId={inviteUserId}
-          setInviteUserId={setInviteUserId}
-          inviteEmail={inviteEmail}
-          setInviteEmail={setInviteEmail}
+          leaderForm={leaderForm}
+          setLeaderForm={setLeaderForm}
+          rosterRows={rosterRows}
+          setRosterRows={setRosterRows}
           utrNumber={utrNumber}
           setUtrNumber={setUtrNumber}
           nonRefundableAccepted={nonRefundableAccepted}
@@ -449,14 +466,14 @@ export function HackathonDetailPage() {
             resubmitPaymentMutation.mutate(teamId);
           }}
           creatingTeam={createTeamMutation.isPending}
-          inviting={inviteMutation.isPending}
+          updatingTeam={updateTeamMutation.isPending}
           registeringTeam={registerTeamMutation.isPending}
           checkingInMemberId={checkingInMemberId}
           onCreateTeam={() => {
             createTeamMutation.mutate();
           }}
-          onInvite={(teamId) => {
-            inviteMutation.mutate(teamId);
+          onUpdateTeam={(payload) => {
+            updateTeamMutation.mutate(payload);
           }}
           onRegisterTeam={(teamId) => {
             registerTeamMutation.mutate(teamId);

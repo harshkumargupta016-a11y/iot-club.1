@@ -2,6 +2,7 @@ import type {
   EventContactInfoDto,
   EventProblemStatementDto,
   EventSubmissionRequirementsDto,
+  HackathonEligibility,
   HackathonPrizeItemDto,
   HackathonScheduleSlotDto,
 } from "@iot-club/shared";
@@ -18,6 +19,7 @@ export interface HackathonFormPayload {
   submissionDeadline: string;
   minTeamSize?: number;
   maxTeamSize?: number;
+  eligibility?: HackathonEligibility;
   rubric?: Array<{
     key: string;
     label: string;

@@ -3,7 +3,6 @@ import type { HackathonSubmissionDto, UserRole } from "@iot-club/shared";
 import {
   HackathonModel,
   HackathonSubmissionModel,
-  HackathonTeamMemberModel,
   HackathonTeamModel,
 } from "../../db/models/hackathon.model.js";
 import {
@@ -35,22 +34,18 @@ export async function upsertHackathonSubmission(
     );
   }
   await syncDueHackathonPhases();
-  const [hackathon, team, member] = await Promise.all([
+  const [hackathon, team] = await Promise.all([
     HackathonModel.findById(hackathonId),
     HackathonTeamModel.findOne({
       _id: new mongoose.Types.ObjectId(teamId),
       hackathonId: new mongoose.Types.ObjectId(hackathonId),
     }),
-    HackathonTeamMemberModel.findOne({
-      hackathonId: new mongoose.Types.ObjectId(hackathonId),
-      teamId: new mongoose.Types.ObjectId(teamId),
-      userId: new mongoose.Types.ObjectId(actorId),
-      status: "active",
-    }),
   ]);
 
   if (!hackathon || !team) throw notFound("Hackathon or team not found");
-  if (!member) throw forbidden("Only active team members can submit");
+  if (team.createdBy.toString() !== actorId) {
+    throw forbidden("Only the team leader can submit");
+  }
   if (team.status !== "registered") {
     throw conflict("Team must complete registration before submitting");
   }

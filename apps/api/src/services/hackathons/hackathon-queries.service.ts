@@ -14,7 +14,6 @@ import {
   HackathonTeamModel,
   type IHackathon,
 } from "../../db/models/hackathon.model.js";
-import { UserModel } from "../../db/models/user.model.js";
 import {
   mediaStorage,
   safeDeleteCloudinaryAsset,
@@ -30,6 +29,7 @@ import {
   syncDueHackathonPhases,
   toHackathonDto,
 } from "./hackathon-phase.service.js";
+import { buildHackathonTeamDtos } from "./hackathon-team-dto.helper.js";
 
 export async function listHackathons(
   actorRole?: UserRole,
@@ -69,11 +69,13 @@ export async function getHackathonDetail(
     throw notFound("Hackathon not found");
   }
 
-  const [teams, teamMembers, submissions, judgeRecord] = await Promise.all([
+  const [teams, teamDtos, submissions, judgeRecord] = await Promise.all([
     HackathonTeamModel.find({ hackathonId: hackathon._id }).sort({
       createdAt: 1,
     }),
-    HackathonTeamMemberModel.find({ hackathonId: hackathon._id }),
+    HackathonTeamModel.find({ hackathonId: hackathon._id })
+      .sort({ createdAt: 1 })
+      .then((docs) => buildHackathonTeamDtos(docs, { actor })),
     HackathonSubmissionModel.find({ hackathonId: hackathon._id }).sort({
       updatedAt: -1,
     }),
@@ -84,33 +86,6 @@ export async function getHackathonDetail(
         }).lean()
       : Promise.resolve(null),
   ]);
-
-  const userIds = Array.from(
-    new Set(teamMembers.map((m) => m.userId.toString())),
-  ).map((id) => new mongoose.Types.ObjectId(id));
-  const users = await UserModel.find({ _id: { $in: userIds } })
-    .select("_id fullName")
-    .lean();
-  const userMap = new Map(users.map((u) => [u._id.toString(), u]));
-
-  const membersByTeam = new Map<string, HackathonTeamDto["members"]>();
-  for (const m of teamMembers) {
-    const tid = m.teamId.toString();
-    const list = membersByTeam.get(tid) ?? [];
-    const u = userMap.get(m.userId.toString());
-    list.push({
-      id: m._id.toString(),
-      userId: m.userId.toString(),
-      role: m.role,
-      status: m.status,
-      checkedIn: m.checkedIn,
-      ...(m.checkedInAt ? { checkedInAt: m.checkedInAt.toISOString() } : {}),
-      ...(u
-        ? { user: { id: u._id.toString(), fullName: u.fullName, email: "" } }
-        : {}),
-    });
-    membersByTeam.set(tid, list);
-  }
 
   const teamNameMap = new Map(teams.map((t) => [t._id.toString(), t.name]));
   const teamTrackMap = new Map(teams.map((t) => [t._id.toString(), t.track]));
@@ -143,45 +118,7 @@ export async function getHackathonDetail(
 
   return {
     hackathon: toHackathonDto(hackathon),
-    teams: teams.map((t) => {
-      const members = membersByTeam.get(t._id.toString()) ?? [];
-      const isTeamMember = Boolean(
-        actor &&
-          members.some(
-            (m) => m.userId === actor.userId && m.status === "active",
-          ),
-      );
-      return {
-        id: t._id.toString(),
-        hackathonId: t.hackathonId.toString(),
-        name: t.name,
-        track: t.track,
-        ...(t.projectType ? { projectType: t.projectType } : {}),
-        needsPowerSocket: isStaff || isTeamMember ? t.needsPowerSocket : false,
-        status: t.status,
-        createdBy: t.createdBy.toString(),
-        memberCount: t.memberCount,
-        ...(isStaff || isTeamMember
-          ? {
-              ...(t.utrNumber ? { utrNumber: t.utrNumber } : {}),
-              ...(t.paymentScreenshot?.url
-                ? { paymentScreenshotUrl: t.paymentScreenshot.url }
-                : {}),
-              paymentStatus: t.paymentStatus,
-              ...(t.rejectionReason
-                ? { rejectionReason: t.rejectionReason }
-                : {}),
-              ...(t.adminNote ? { adminNote: t.adminNote } : {}),
-              ...(t.verifiedAt ? { verifiedAt: t.verifiedAt.toISOString() } : {}),
-              ...(t.verifiedBy ? { verifiedBy: t.verifiedBy.toString() } : {}),
-              statusEmailsSent: t.statusEmailsSent,
-            }
-          : {}),
-        members,
-        createdAt: t.createdAt.toISOString(),
-        updatedAt: t.updatedAt.toISOString(),
-      };
-    }),
+    teams: teamDtos,
     submissions: filteredSubmissions.map((s) => {
       const subEvals = evalsBySub.get(s._id.toString()) ?? [];
       const avg =
@@ -425,4 +362,39 @@ export async function removeHackathonBanner(
     await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
   }
   return toHackathonDto(updated);
+}
+
+export async function listMyHackathonTeams(
+  userId: string,
+  role: UserRole,
+): Promise<HackathonTeamDto[]> {
+  await syncDueHackathonPhases();
+  const userObjectId = new mongoose.Types.ObjectId(userId);
+  const legacyMemberships = await HackathonTeamMemberModel.find({
+    userId: userObjectId,
+    status: "active",
+  })
+    .select("teamId")
+    .lean();
+  const legacyTeamIds = legacyMemberships.map((m) => m.teamId);
+
+  const teams = await HackathonTeamModel.find({
+    $or: [
+      { createdBy: userObjectId },
+      ...(legacyTeamIds.length > 0 ? [{ _id: { $in: legacyTeamIds } }] : []),
+    ],
+  }).sort({ createdAt: -1 });
+
+  if (teams.length === 0) return [];
+
+  const hackathonIds = Array.from(
+    new Set(teams.map((t) => t.hackathonId.toString())),
+  ).map((id) => new mongoose.Types.ObjectId(id));
+  const hackathons = await HackathonModel.find({ _id: { $in: hackathonIds } });
+  const hackathonMap = new Map(hackathons.map((h) => [h._id.toString(), h]));
+
+  return buildHackathonTeamDtos(teams, {
+    actor: { userId, role },
+    hackathonMap,
+  });
 }

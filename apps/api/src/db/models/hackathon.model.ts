@@ -1,5 +1,6 @@
 import mongoose, { Schema, type Document, type Types } from "mongoose";
 import {
+  HACKATHON_ELIGIBILITIES,
   HACKATHON_MEMBER_ROLES,
   HACKATHON_MEMBER_STATUSES,
   HACKATHON_PROJECT_TYPES,
@@ -9,6 +10,7 @@ import {
   type EventContactInfoDto,
   type EventProblemStatementDto,
   type EventSubmissionRequirementsDto,
+  type HackathonEligibility,
   type HackathonMemberRole,
   type HackathonMemberStatus,
   type HackathonPrizeItemDto,
@@ -39,6 +41,7 @@ export interface IHackathon extends Document {
   submissionDeadline: Date;
   minTeamSize: number;
   maxTeamSize: number;
+  eligibility?: HackathonEligibility;
   rubric: IRubricCriterion[];
   requiresPayment: boolean;
   feeAmount?: number | null;
@@ -95,6 +98,11 @@ const hackathonSchema = new Schema<IHackathon>(
     submissionDeadline: { type: Date, required: true },
     minTeamSize: { type: Number, default: 1, min: 1, required: true },
     maxTeamSize: { type: Number, default: 4, min: 1, required: true },
+    eligibility: {
+      type: String,
+      enum: HACKATHON_ELIGIBILITIES,
+      default: "open",
+    },
     rubric: [
       {
         key: { type: String, required: true },
@@ -180,6 +188,20 @@ export const HackathonModel = mongoose.model<IHackathon>(
   hackathonSchema,
 );
 
+interface IHackathonRosterMember {
+  _id: Types.ObjectId;
+  role: HackathonMemberRole;
+  fullName: string;
+  enrollmentNumber?: string;
+  email: string;
+  phone: string;
+  college?: string;
+  branch?: string;
+  year?: number;
+  checkedIn: boolean;
+  checkedInAt?: Date;
+}
+
 export interface IHackathonTeam extends Document {
   hackathonId: Types.ObjectId;
   name: string;
@@ -189,6 +211,11 @@ export interface IHackathonTeam extends Document {
   status: HackathonTeamStatus;
   createdBy: Types.ObjectId;
   memberCount: number;
+  roster: Types.DocumentArray<IHackathonRosterMember & Document>;
+  memberEmails: string[];
+  memberEnrollmentNumbers: string[];
+  leaderCheckedIn?: boolean;
+  leaderCheckedInAt?: Date;
   utrNumber?: string;
   paymentScreenshot?: {
     url: string;
@@ -204,6 +231,38 @@ export interface IHackathonTeam extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const hackathonRosterMemberSchema = new Schema<IHackathonRosterMember>(
+  {
+    role: {
+      type: String,
+      enum: HACKATHON_MEMBER_ROLES,
+      default: "member",
+      required: true,
+    },
+    fullName: { type: String, required: true, trim: true, maxlength: 120 },
+    enrollmentNumber: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 32,
+    },
+    email: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+      maxlength: 254,
+    },
+    phone: { type: String, required: true, trim: true, maxlength: 24 },
+    college: { type: String, trim: true, maxlength: 160 },
+    branch: { type: String, trim: true, maxlength: 100 },
+    year: { type: Number, min: 1, max: 6 },
+    checkedIn: { type: Boolean, default: false, required: true },
+    checkedInAt: { type: Date },
+  },
+  { _id: true },
+);
 
 const hackathonTeamSchema = new Schema<IHackathonTeam>(
   {
@@ -225,6 +284,11 @@ const hackathonTeamSchema = new Schema<IHackathonTeam>(
     },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     memberCount: { type: Number, default: 1, min: 0, required: true },
+    roster: { type: [hackathonRosterMemberSchema], default: [] },
+    memberEmails: { type: [String], default: [] },
+    memberEnrollmentNumbers: { type: [String], default: [] },
+    leaderCheckedIn: { type: Boolean, default: false },
+    leaderCheckedInAt: { type: Date },
     utrNumber: { type: String, trim: true, maxlength: 64 },
     paymentScreenshot: {
       url: { type: String },
@@ -252,6 +316,26 @@ const hackathonTeamSchema = new Schema<IHackathonTeam>(
 );
 
 hackathonTeamSchema.index({ hackathonId: 1, name: 1 }, { unique: true });
+hackathonTeamSchema.index(
+  { hackathonId: 1, memberEmails: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ["forming", "registered"] },
+      memberEmails: { $type: "string" },
+    },
+  },
+);
+hackathonTeamSchema.index(
+  { hackathonId: 1, memberEnrollmentNumbers: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ["forming", "registered"] },
+      memberEnrollmentNumbers: { $type: "string" },
+    },
+  },
+);
 
 export const HackathonTeamModel = mongoose.model<IHackathonTeam>(
   "HackathonTeam",

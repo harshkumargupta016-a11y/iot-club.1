@@ -112,6 +112,11 @@ export function PublicHackathonsPage() {
                     {hack.requiresPayment && hack.feeAmount != null
                       ? `₹${hack.feeAmount}`
                       : "Free Entry"}
+                    </span>
+                  <span className="brutal-pill brutal-pill--yellow">
+                    {hack.eligibility === "college"
+                      ? "College Level"
+                      : "Open to All"}
                   </span>
                 </div>
 

@@ -143,7 +143,15 @@ describe("Hackathon Legacy Document Safety & Time-Gate Boundaries", () => {
     const beforeOpenRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${futureId}/teams`)
       .set("Authorization", `Bearer ${member.accessToken}`)
-      .send({ name: "Early Birds", track: "IoT" });
+      .send({
+        name: "Early Birds",
+        track: "IoT",
+        leader: {
+          fullName: "Gate Member",
+          enrollmentNumber: "23BTGATE1",
+          phone: "9876543210",
+        },
+      });
     expect(beforeOpenRes.status).toBe(403);
 
     const closedHackathonId = new mongoose.Types.ObjectId();
@@ -174,7 +182,15 @@ describe("Hackathon Legacy Document Safety & Time-Gate Boundaries", () => {
     const afterCloseRes = await request(ctx.app)
       .post(`/api/v1/hackathons/${closedHackathonId.toString()}/teams`)
       .set("Authorization", `Bearer ${member.accessToken}`)
-      .send({ name: "Late Birds", track: "IoT" });
-    expect(afterCloseRes.status).toBe(409);
+      .send({
+        name: "Late Birds",
+        track: "IoT",
+        leader: {
+          fullName: "Gate Member",
+          enrollmentNumber: "23BTGATE1",
+          phone: "9876543210",
+        },
+      });
+    expect(afterCloseRes.status).toBe(403);
   });
 });

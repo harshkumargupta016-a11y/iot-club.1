@@ -7,84 +7,13 @@ import {
 } from "@iot-club/shared";
 import {
   HackathonModel,
-  HackathonTeamMemberModel,
   HackathonTeamModel,
-  type IHackathonTeam,
 } from "../../db/models/hackathon.model.js";
-import { UserModel } from "../../db/models/user.model.js";
 import { buildCsv } from "../../lib/csv.js";
 import { forbidden, notFound } from "../../lib/errors.js";
+import { buildHackathonTeamDtos } from "./hackathon-team-dto.helper.js";
 
-export async function buildHackathonTeamDtos(
-  teams: IHackathonTeam[],
-): Promise<HackathonTeamDto[]> {
-  if (teams.length === 0) return [];
-  const teamIds = teams.map((t) => t._id);
-  const members = await HackathonTeamMemberModel.find({
-    teamId: { $in: teamIds },
-  });
-
-  const userIds = Array.from(
-    new Set(members.map((m) => m.userId.toString())),
-  ).map((id) => new mongoose.Types.ObjectId(id));
-  const users = await UserModel.find({ _id: { $in: userIds } })
-    .select("_id fullName email")
-    .lean();
-  const userMap = new Map(users.map((u) => [u._id.toString(), u]));
-
-  const membersByTeam = new Map<string, HackathonTeamDto["members"]>();
-  for (const m of members) {
-    const tid = m.teamId.toString();
-    const list = membersByTeam.get(tid) ?? [];
-    const u = userMap.get(m.userId.toString());
-    list.push({
-      id: m._id.toString(),
-      userId: m.userId.toString(),
-      role: m.role,
-      status: m.status,
-      checkedIn: m.checkedIn,
-      ...(m.checkedInAt ? { checkedInAt: m.checkedInAt.toISOString() } : {}),
-      ...(u
-        ? {
-            user: {
-              id: u._id.toString(),
-              fullName: u.fullName,
-              email: u.email,
-            },
-          }
-        : {}),
-    });
-    membersByTeam.set(tid, list);
-  }
-
-  return teams.map((t) => ({
-    id: t._id.toString(),
-    hackathonId: t.hackathonId.toString(),
-    name: t.name,
-    track: t.track,
-    ...(t.projectType ? { projectType: t.projectType } : {}),
-    needsPowerSocket: t.needsPowerSocket,
-    status: t.status,
-    createdBy: t.createdBy.toString(),
-    memberCount: t.memberCount,
-    ...(t.utrNumber ? { utrNumber: t.utrNumber } : {}),
-    ...(t.paymentScreenshot?.url
-      ? { paymentScreenshotUrl: t.paymentScreenshot.url }
-      : {}),
-    paymentStatus: t.paymentStatus,
-    ...(t.rejectionReason ? { rejectionReason: t.rejectionReason } : {}),
-    ...(t.adminNote ? { adminNote: t.adminNote } : {}),
-    ...(t.verifiedAt ? { verifiedAt: t.verifiedAt.toISOString() } : {}),
-    ...(t.verifiedBy ? { verifiedBy: t.verifiedBy.toString() } : {}),
-    statusEmailsSent: t.statusEmailsSent,
-    ...(t.confirmationEmailSentAt
-      ? { confirmationEmailSentAt: t.confirmationEmailSentAt.toISOString() }
-      : {}),
-    members: membersByTeam.get(t._id.toString()) ?? [],
-    createdAt: t.createdAt.toISOString(),
-    updatedAt: t.updatedAt.toISOString(),
-  }));
-}
+export { buildHackathonTeamDtos };
 
 async function getFilteredHackathonPaymentTeams(
   hackathonId: string,
@@ -115,7 +44,9 @@ async function getFilteredHackathonPaymentTeams(
     .filter(([, count]) => count > 1)
     .map(([utr]) => utr);
 
-  const dtos = await buildHackathonTeamDtos(paidTeams);
+  const dtos = await buildHackathonTeamDtos(paidTeams, {
+    includePrivateForAll: true,
+  });
   const statusFilter = filters.status ?? "all";
   const q = filters.q?.trim().toLowerCase() ?? "";
 

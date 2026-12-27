@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   CONTENT_DELETER_ROLES,
   EVENT_HACKATHON_MANAGER_ROLES,
+  MEMBER_PARTICIPATION_ROLES,
   createHackathonSchema,
   idParamSchema,
   transitionHackathonStatusSchema,
@@ -26,6 +27,7 @@ import {
   getHackathonDetail,
   getHackathonDetailBySlug,
   listHackathons,
+  listMyHackathonTeams,
   removeHackathonBanner,
   removeHackathonPaymentQr,
   transitionHackathonStatus,
@@ -44,6 +46,17 @@ hackathonsRouter.get(
     const auth = getAuthContext(req);
     const items = await listHackathons(auth?.role);
     sendSuccess(res, 200, items);
+  }),
+);
+
+hackathonsRouter.get(
+  "/teams/me",
+  requireAuth,
+  requireRole(...MEMBER_PARTICIPATION_ROLES),
+  asyncHandler(async (req, res) => {
+    const auth = requireAuthContext(req);
+    const teams = await listMyHackathonTeams(auth.userId, auth.role);
+    sendSuccess(res, 200, teams);
   }),
 );
 
