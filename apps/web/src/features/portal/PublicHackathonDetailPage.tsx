@@ -42,6 +42,15 @@ export function PublicHackathonDetailPage() {
           <Link to={`/dashboard/hackathons/${id ?? ""}`} className="brutal-btn">
             Open in Dashboard
           </Link>
+        ) : data?.hackathon.status === "upcoming" ? (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="brutal-btn cursor-not-allowed opacity-70 tabular-nums"
+          >
+            Opens {formatDateTime(data.hackathon.registrationOpensAt)}
+          </button>
         ) : data?.hackathon.status === "registration_open" &&
           new Date(data.hackathon.registrationClosesAt).getTime() >
             Date.now() ? (
@@ -279,6 +288,23 @@ export function PublicHackathonDetailPage() {
                 >
                   Open in Dashboard
                 </Link>
+              ) : data.hackathon.status === "upcoming" ? (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    className="brutal-btn w-full cursor-not-allowed opacity-70 tabular-nums"
+                  >
+                    Opens {formatDateTime(data.hackathon.registrationOpensAt)}
+                  </button>
+                  <Link
+                    to="/login"
+                    className="brutal-btn brutal-btn--secondary w-full"
+                  >
+                    Member / Participant Sign In
+                  </Link>
+                </div>
               ) : data.hackathon.status === "registration_open" &&
                 new Date(data.hackathon.registrationClosesAt).getTime() >
                   Date.now() ? (

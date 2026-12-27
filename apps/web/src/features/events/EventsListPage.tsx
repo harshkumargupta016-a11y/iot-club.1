@@ -12,7 +12,7 @@ import { ApiClientError, apiRequest } from "../../lib/api-client";
 import { useAuth } from "../../lib/auth-store";
 import { formatRelativeDeadlineCue } from "../../lib/countdown";
 import { formatDateTime } from "../../lib/format-date";
-import { statusTone } from "../../lib/status-tone";
+import { formatStatusLabel, statusTone } from "../../lib/status-tone";
 import { buttonClasses } from "../../components/ui/button-classes";
 import { RegisteredStatusButton } from "../../components/ui/RegisteredStatusButton";
 import {
@@ -180,7 +180,7 @@ export function EventsListPage() {
             <option value="">All visible</option>
             {visibleStatuses.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {formatStatusLabel(s)}
               </option>
             ))}
           </Select>

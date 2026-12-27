@@ -79,6 +79,16 @@ export function normalizeSponsors(
   }));
 }
 
+function safeIsoString(value: Date | undefined, fallback: Date): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString();
+  }
+  if (fallback instanceof Date && !Number.isNaN(fallback.getTime())) {
+    return fallback.toISOString();
+  }
+  return new Date(0).toISOString();
+}
+
 export function toEventDto(
   event: IEvent,
   includeGatedDetails: boolean,
@@ -103,10 +113,16 @@ export function toEventDto(
     ...(includeGatedDetails && event.meetingUrl
       ? { meetingUrl: event.meetingUrl }
       : {}),
-    startsAt: event.startsAt.toISOString(),
-    endsAt: event.endsAt.toISOString(),
-    registrationOpensAt: event.registrationOpensAt.toISOString(),
-    registrationClosesAt: event.registrationClosesAt.toISOString(),
+    startsAt: safeIsoString(event.startsAt, event.createdAt),
+    endsAt: safeIsoString(event.endsAt, event.createdAt),
+    registrationOpensAt: safeIsoString(
+      event.registrationOpensAt,
+      event.createdAt,
+    ),
+    registrationClosesAt: safeIsoString(
+      event.registrationClosesAt,
+      event.endsAt,
+    ),
     ...(event.cancellationDeadline
       ? { cancellationDeadline: event.cancellationDeadline.toISOString() }
       : {}),

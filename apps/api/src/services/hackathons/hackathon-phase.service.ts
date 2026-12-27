@@ -25,7 +25,8 @@ import { emailService, escapeHtml } from "../email.service.js";
 
 const VALID_HACKATHON_TRANSITIONS: Record<HackathonStatus, HackathonStatus[]> =
   {
-    draft: ["registration_open", "cancelled", "archived"],
+    draft: ["upcoming", "registration_open", "cancelled", "archived"],
+    upcoming: ["registration_open", "cancelled", "archived"],
     registration_open: ["in_progress", "cancelled", "archived"],
     in_progress: ["judging", "cancelled", "archived"],
     judging: ["results_published", "cancelled", "archived"],
@@ -124,6 +125,15 @@ export function toHackathonDto(doc: IHackathon): HackathonDto {
       : {}),
     ...(doc.submissionRequirements
       ? { submissionRequirements: doc.submissionRequirements }
+      : {}),
+    ...(doc.banner?.url && doc.banner.publicId
+      ? {
+          banner: {
+            url: doc.banner.url,
+            publicId: doc.banner.publicId,
+            ...(doc.banner.alt ? { alt: doc.banner.alt } : {}),
+          },
+        }
       : {}),
     createdBy: doc.createdBy.toString(),
     createdAt: doc.createdAt.toISOString(),
@@ -280,7 +290,7 @@ export async function deleteDraftHackathon(
     throw forbidden("Only admins can delete hackathons");
   }
 
-  const paymentQrPublicId = await withTransaction(async (session) => {
+  const assetsToDelete = await withTransaction(async (session) => {
     const hackathon = await HackathonModel.findById(hackathonId).session(
       session,
     );
@@ -321,11 +331,23 @@ export async function deleteDraftHackathon(
       },
       session,
     );
-    return hackathon.paymentQr?.publicId;
+    return {
+      paymentQrPublicId: hackathon.paymentQr?.publicId,
+      bannerPublicId: hackathon.banner?.publicId,
+    };
   });
 
-  if (paymentQrPublicId) {
-    await safeDeleteCloudinaryAsset(paymentQrPublicId, meta.requestId);
+  if (assetsToDelete.paymentQrPublicId) {
+    await safeDeleteCloudinaryAsset(
+      assetsToDelete.paymentQrPublicId,
+      meta.requestId,
+    );
+  }
+  if (assetsToDelete.bannerPublicId) {
+    await safeDeleteCloudinaryAsset(
+      assetsToDelete.bannerPublicId,
+      meta.requestId,
+    );
   }
 }
 

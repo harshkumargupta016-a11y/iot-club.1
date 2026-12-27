@@ -5,10 +5,12 @@ export {
   getHackathonDetail,
   getHackathonDetailBySlug,
   listHackathons,
+  removeHackathonBanner,
   removeHackathonPaymentQr,
   syncDueHackathonPhases,
   transitionHackathonStatus,
   updateHackathon,
+  uploadHackathonBanner,
   uploadHackathonPaymentQr,
 } from "./hackathons/hackathon-crud.service.js";
 export {

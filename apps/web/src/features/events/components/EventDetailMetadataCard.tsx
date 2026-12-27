@@ -12,7 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { formatDateTime } from "../../../lib/format-date";
-import { statusTone } from "../../../lib/status-tone";
+import { formatStatusLabel, statusTone } from "../../../lib/status-tone";
 import { EventBannerMedia } from "../../../components/media/MediaPlaceholders";
 import { RegisteredStatusButton } from "../../../components/ui/RegisteredStatusButton";
 import { Button, Card, StatusBadge } from "../../../components/ui/Primitives";
@@ -59,7 +59,9 @@ export function EventDetailMetadataCard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone="accent">{event.status}</StatusBadge>
+            <StatusBadge tone={statusTone(event.status)}>
+              {formatStatusLabel(event.status)}
+            </StatusBadge>
             <StatusBadge tone="neutral">{event.type}</StatusBadge>
             <StatusBadge tone="neutral">
               {event.mode.replace("_", " ")}

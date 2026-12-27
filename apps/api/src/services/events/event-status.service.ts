@@ -47,13 +47,14 @@ export async function transitionEventStatus(
     }
 
     const previousStatus = event.status;
-    event.status = nextStatus;
+    const setFields: Record<string, unknown> = { status: nextStatus };
+    const unsetFields: Record<string, ""> = {};
 
     if (nextStatus === "cancelled") {
-      event.cancelledAt = new Date();
-      event.cancelledBy = new mongoose.Types.ObjectId(actorId);
+      setFields["cancelledAt"] = new Date();
+      setFields["cancelledBy"] = new mongoose.Types.ObjectId(actorId);
       if (reason) {
-        event.cancellationReason = reason;
+        setFields["cancellationReason"] = reason;
       }
 
       const registrations = await EventRegistrationModel.find(
@@ -89,9 +90,9 @@ export async function transitionEventStatus(
     }
 
     if (previousStatus === "cancelled" && nextStatus === "published") {
-      event.set("cancelledAt", undefined);
-      event.set("cancelledBy", undefined);
-      event.set("cancellationReason", undefined);
+      unsetFields["cancelledAt"] = "";
+      unsetFields["cancelledBy"] = "";
+      unsetFields["cancellationReason"] = "";
       const registrations = await EventRegistrationModel.find(
         { eventId: event._id, status: "event_cancelled" },
         "_id statusBeforeEventCancellation",
@@ -122,7 +123,19 @@ export async function transitionEventStatus(
       }
     }
 
-    await event.save({ session });
+    const updateDoc: Record<string, unknown> = { $set: setFields };
+    if (Object.keys(unsetFields).length > 0) {
+      updateDoc["$unset"] = unsetFields;
+    }
+
+    const updatedEvent = await EventModel.findByIdAndUpdate(
+      event._id,
+      updateDoc,
+      { returnDocument: "after", session },
+    );
+    if (!updatedEvent) {
+      throw notFound("Event not found");
+    }
 
     await recordAuditLog(
       {
@@ -141,7 +154,7 @@ export async function transitionEventStatus(
       session,
     );
 
-    return toEventDto(event, true);
+    return toEventDto(updatedEvent, true);
   });
 }
 
