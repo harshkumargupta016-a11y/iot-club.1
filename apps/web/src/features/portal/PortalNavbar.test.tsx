@@ -105,13 +105,10 @@ describe("PortalNavbar, PortalFooter & Home Sections", () => {
     expect(screen.getByText("Code & control")).toBeInTheDocument();
     expect(screen.getByText("Learn & adapt")).toBeInTheDocument();
 
-    const parchmentImgs = container.querySelectorAll(
-      ".explore-card--pillar .explore-card__frame-img",
+    const pillarBadges = container.querySelectorAll(
+      ".explore-card--pillar .explore-card__pillar-badge",
     );
-    expect(parchmentImgs).toHaveLength(3);
-    parchmentImgs.forEach((img) => {
-      expect(img.getAttribute("src")).toContain("parchment_frame");
-    });
+    expect(pillarBadges).toHaveLength(3);
 
     expect(screen.getByRole("link", { name: /all projects/i })).toHaveAttribute(
       "href",

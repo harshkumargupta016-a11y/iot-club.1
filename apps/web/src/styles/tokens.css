@@ -106,6 +106,17 @@
   --portal-hero-eyebrow: #f4f8ff;
   --portal-hero-eyebrow-shadow: rgba(8, 16, 48, 0.78);
 
+  /* About Section Soft Neo-Brutalism Tokens */
+  --portal-about-eyebrow: #525c70;
+  --portal-about-ink: #1f242e;
+  --portal-about-body: #4a5263;
+  --portal-about-caption: #646d7e;
+  --portal-about-card-bg: #faf7f2;
+  --portal-about-badge-hw: #c9e2ca;
+  --portal-about-badge-sw: #dbd5f2;
+  --portal-about-badge-ai: #f2dec4;
+  --portal-about-divider: rgba(31, 36, 46, 0.14);
+
   /* Hack The Things Microsite Tokens */
   --htt-sky-top: #0f2167;
   --htt-sea-base: #1677e8;

@@ -8,7 +8,6 @@ import {
 import buttonYellow from "../../assets/portal/button_y1.webp";
 import eventCardFrame from "../../assets/portal/event_card_frame.webp";
 import floatingChip from "../../assets/portal/floating_microcontroller.webp";
-import parchmentFrame from "../../assets/portal/parchment_frame.webp";
 import tornPageImg from "../../assets/portal/torn_page.webp";
 import { getProjectCoverImage } from "../../components/media/media-utils";
 import { useAuth } from "../../lib/auth-store";
@@ -21,18 +20,21 @@ const EXPLORE_PILLAR_CARDS = [
   {
     number: "01",
     eyebrow: "HARDWARE",
+    tone: "hw",
     title: "Sense & connect",
     body: "Explore sensors, circuits, and embedded systems. Build devices that respond to the world.",
   },
   {
     number: "02",
     eyebrow: "SOFTWARE",
+    tone: "sw",
     title: "Code & control",
     body: "Write the logic behind the hardware. Connect devices, move data, and bring prototypes to life.",
   },
   {
     number: "03",
     eyebrow: "ARTIFICIAL INTELLIGENCE",
+    tone: "ai",
     title: "Learn & adapt",
     body: "Experiment with machine learning and real-world data. Explore what happens when connected things think.",
   },
@@ -66,9 +68,9 @@ export function PortalAboutProjects({
       aria-labelledby="about-heading"
     >
       <div className="portal-about__inner">
-        <p className="portal-about__statement">{statement}</p>
         <div className="portal-about__community">
           <div className="portal-about__text">
+            <p className="portal-about__statement">{statement}</p>
             <h2 id="about-heading" className="portal-about__headline">
               {headline}
             </h2>
@@ -98,30 +100,22 @@ export function PortalAboutProjects({
             <span className="portal-explore__divider-line" aria-hidden="true" />
           </div>
 
-          <div className="portal-explore__grid grid grid-cols-1 gap-8 md:grid-cols-3">
+          <div className="portal-explore__grid grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-7">
             {EXPLORE_PILLAR_CARDS.map((card) => (
               <article
                 key={card.number}
                 className="explore-card explore-card--pillar"
               >
-                <div className="explore-card__frame-wrap" aria-hidden="true">
-                  <img
-                    src={parchmentFrame}
-                    alt=""
-                    className="explore-card__frame-img"
-                    draggable={false}
-                  />
-                </div>
-
-                <span className="explore-card__number tabular-nums">
-                  {card.number}
-                </span>
-
-                <div className="explore-card__body">
+                <div className="explore-card__pillar-top">
+                  <span
+                    className={`explore-card__pillar-badge explore-card__pillar-badge--${card.tone} tabular-nums`}
+                  >
+                    {card.number}
+                  </span>
                   <p className="explore-card__category">{card.eyebrow}</p>
-                  <h3 className="explore-card__title">{card.title}</h3>
-                  <p className="explore-card__desc">{card.body}</p>
                 </div>
+                <h3 className="explore-card__title">{card.title}</h3>
+                <p className="explore-card__desc">{card.body}</p>
               </article>
             ))}
           </div>
