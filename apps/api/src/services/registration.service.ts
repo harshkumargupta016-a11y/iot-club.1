@@ -4,6 +4,7 @@ import { withTransaction } from "../db/connection.js";
 import { AttendanceModel } from "../db/models/attendance.model.js";
 import { EventRegistrationModel } from "../db/models/event-registration.model.js";
 import { EventModel } from "../db/models/event.model.js";
+import { UserModel } from "../db/models/user.model.js";
 import {
   mediaStorage,
   safeDeleteCloudinaryAsset,
@@ -15,6 +16,7 @@ import { recordAuditLog } from "./audit.service.js";
 import type { RequestMeta } from "./auth.service.js";
 import { createEventRegistrationInTx } from "./registration-core.service.js";
 import { toRegistrationDto } from "./registration-queries.service.js";
+import { notifyCoreTeamPaymentPending } from "./shared/core-payment-notification.service.js";
 
 export { participateInEvent } from "./registration-participate.service.js";
 export {
@@ -47,7 +49,7 @@ export async function registerForEvent(
     );
   }
   try {
-    return await withTransaction(async (session) =>
+    const registration = await withTransaction(async (session) =>
       createEventRegistrationInTx(
         session,
         userId,
@@ -60,6 +62,26 @@ export async function registerForEvent(
         uploadedScreenshot,
       ),
     );
+    if (registration.paymentStatus === "pending_verification") {
+      const [ev, usr] = await Promise.all([
+        EventModel.findById(eventId).select("title feeAmount").lean(),
+        UserModel.findById(userId).select("fullName email").lean(),
+      ]);
+      if (ev && usr) {
+        await notifyCoreTeamPaymentPending({
+          entityType: "event",
+          entityId: eventId,
+          recordId: registration.id,
+          title: ev.title,
+          participantName: usr.fullName,
+          participantEmail: usr.email,
+          utrNumber: registration.utrNumber,
+          feeAmount: ev.feeAmount,
+          requestId: meta.requestId,
+        });
+      }
+    }
+    return registration;
   } catch (err) {
     if (uploadedScreenshot) {
       await safeDeleteCloudinaryAsset(

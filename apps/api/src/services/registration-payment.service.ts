@@ -17,6 +17,7 @@ import {
   applyPaymentVerificationTransition,
   dispatchPaymentStatusEmail,
 } from "./shared/payment-verification.helper.js";
+import { notifyCoreTeamPaymentPending } from "./shared/core-payment-notification.service.js";
 
 async function sendPaymentStatusEmail(params: {
   registrationId: string;
@@ -114,6 +115,7 @@ export async function uploadPaymentScreenshot(
   const previousPublicId = registration.paymentScreenshot?.publicId;
   const uploaded = await mediaStorage.uploadImage(fileBuffer, "payments");
 
+  let transitionedToPending = false;
   try {
     registration.paymentScreenshot = {
       url: uploaded.url,
@@ -126,6 +128,7 @@ export async function uploadPaymentScreenshot(
     ) {
       registration.paymentStatus = "pending_verification";
       registration.set("rejectionReason", undefined);
+      transitionedToPending = true;
     }
     await registration.save();
 
@@ -145,6 +148,25 @@ export async function uploadPaymentScreenshot(
 
   if (previousPublicId && previousPublicId !== uploaded.publicId) {
     await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
+  }
+
+  if (transitionedToPending) {
+    const usr = await UserModel.findById(registration.userId)
+      .select("fullName email")
+      .lean();
+    if (usr) {
+      await notifyCoreTeamPaymentPending({
+        entityType: "event",
+        entityId: event._id.toString(),
+        recordId: registration._id.toString(),
+        title: event.title,
+        participantName: usr.fullName,
+        participantEmail: usr.email,
+        utrNumber: registration.utrNumber,
+        feeAmount: event.feeAmount,
+        requestId: meta.requestId,
+      });
+    }
   }
 
   return toRegistrationDto(registration);

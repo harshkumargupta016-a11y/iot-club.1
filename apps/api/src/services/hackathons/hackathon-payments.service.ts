@@ -29,6 +29,7 @@ import {
   applyPaymentVerificationTransition,
   dispatchPaymentStatusEmail,
 } from "../shared/payment-verification.helper.js";
+import { notifyCoreTeamPaymentPending } from "../shared/core-payment-notification.service.js";
 import { buildHackathonTeamDtos } from "./hackathon-payment-queue.service.js";
 
 export {
@@ -90,6 +91,7 @@ export async function uploadHackathonTeamPaymentScreenshot(
   const previousPublicId = team.paymentScreenshot?.publicId;
   const uploaded = await mediaStorage.uploadImage(fileBuffer, "payments");
 
+  let transitionedToPending = false;
   try {
     team.paymentScreenshot = {
       url: uploaded.url,
@@ -105,6 +107,7 @@ export async function uploadHackathonTeamPaymentScreenshot(
     ) {
       team.paymentStatus = "pending_verification";
       team.set("rejectionReason", undefined);
+      transitionedToPending = true;
     }
     await team.save();
   } catch (err) {
@@ -113,6 +116,24 @@ export async function uploadHackathonTeamPaymentScreenshot(
   }
   if (previousPublicId && previousPublicId !== uploaded.publicId) {
     await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
+  }
+  if (transitionedToPending) {
+    const leader = await UserModel.findById(team.createdBy)
+      .select("fullName email")
+      .lean();
+    await notifyCoreTeamPaymentPending({
+      entityType: "hackathon",
+      entityId: hackathon._id.toString(),
+      recordId: team._id.toString(),
+      title: hackathon.title,
+      teamName: team.name,
+      track: team.track,
+      participantName: leader?.fullName ?? "Team Leader",
+      participantEmail: leader?.email ?? "",
+      utrNumber: team.utrNumber,
+      feeAmount: hackathon.feeAmount,
+      requestId: meta.requestId,
+    });
   }
   return {
     paymentScreenshotUrl: uploaded.url,

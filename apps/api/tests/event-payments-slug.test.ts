@@ -386,8 +386,11 @@ describe("Event Payments, Verification Workflow & Slug Lookup", () => {
     const holdData = (holdRes.body as { data: EventRegistrationDto }).data;
     expect(holdData.paymentStatus).toBe("flagged_hold");
     expect(holdData.adminNote).toBe("Checking bank statement");
-    expect(capturedBrevo).toHaveLength(1);
-    expect(capturedBrevo[0]?.payload.subject).toContain("Under Review");
+    expect(capturedBrevo).toHaveLength(2);
+    expect(capturedBrevo[0]?.payload.subject).toContain(
+      "Payment Verification Pending",
+    );
+    expect(capturedBrevo[1]?.payload.subject).toContain("Under Review");
 
     // Reject with rejectionReason -> 200, sends 1 rejected email with reason
     const rejectRes = await request(ctx.app)
@@ -398,8 +401,8 @@ describe("Event Payments, Verification Workflow & Slug Lookup", () => {
     const rejectData = (rejectRes.body as { data: EventRegistrationDto }).data;
     expect(rejectData.paymentStatus).toBe("rejected");
     expect(rejectData.rejectionReason).toBe("UTR amount mismatch");
-    expect(capturedBrevo).toHaveLength(2);
-    expect(capturedBrevo[1]?.payload.htmlContent).toContain(
+    expect(capturedBrevo).toHaveLength(3);
+    expect(capturedBrevo[2]?.payload.htmlContent).toContain(
       "UTR amount mismatch",
     );
 
@@ -413,21 +416,21 @@ describe("Event Payments, Verification Workflow & Slug Lookup", () => {
     expect(verifyData.paymentStatus).toBe("confirmed");
     expect(verifyData.confirmationEmailSentAt).toBeTruthy();
 
-    expect(capturedBrevo).toHaveLength(3);
-    expect(capturedBrevo[2]?.payload.to[0]?.email).toBe(
+    expect(capturedBrevo).toHaveLength(4);
+    expect(capturedBrevo[3]?.payload.to[0]?.email).toBe(
       "alice-pay@iotclub.test",
     );
-    expect(capturedBrevo[2]?.payload.htmlContent).toContain(
+    expect(capturedBrevo[3]?.payload.htmlContent).toContain(
       "Alice &lt;script&gt;alert(1)&lt;/script&gt;",
     );
-    expect(capturedBrevo[2]?.payload.htmlContent).toContain(
+    expect(capturedBrevo[3]?.payload.htmlContent).toContain(
       "IoT &lt;Workshop&gt; 2026",
     );
-    expect(capturedBrevo[2]?.payload.htmlContent).toContain(
+    expect(capturedBrevo[3]?.payload.htmlContent).toContain(
       "/events/iot-workshop-2026",
     );
-    expect(capturedBrevo[2]?.payload.htmlContent).not.toContain("<script>");
-    expect(capturedBrevo[2]?.payload.textContent).toContain("999888777666");
+    expect(capturedBrevo[3]?.payload.htmlContent).not.toContain("<script>");
+    expect(capturedBrevo[3]?.payload.textContent).toContain("999888777666");
 
     // Double-confirm idempotency -> NO duplicate email
     const doubleVerify = await request(ctx.app)
@@ -435,7 +438,7 @@ describe("Event Payments, Verification Workflow & Slug Lookup", () => {
       .set("Authorization", `Bearer ${core.accessToken}`)
       .send({ action: "confirm" });
     expect(doubleVerify.status).toBe(200);
-    expect(capturedBrevo).toHaveLength(3);
+    expect(capturedBrevo).toHaveLength(4);
 
     // Explicit resend-confirmation -> core and admin both succeed
     const resendRes = await request(ctx.app)
@@ -444,7 +447,7 @@ describe("Event Payments, Verification Workflow & Slug Lookup", () => {
       )
       .set("Authorization", `Bearer ${core.accessToken}`);
     expect(resendRes.status).toBe(200);
-    expect(capturedBrevo).toHaveLength(4);
+    expect(capturedBrevo).toHaveLength(5);
 
     const adminResendRes = await request(ctx.app)
       .post(
@@ -452,7 +455,7 @@ describe("Event Payments, Verification Workflow & Slug Lookup", () => {
       )
       .set("Authorization", `Bearer ${admin.accessToken}`);
     expect(adminResendRes.status).toBe(200);
-    expect(capturedBrevo).toHaveLength(5);
+    expect(capturedBrevo).toHaveLength(6);
 
     const adminVerifyRes = await request(ctx.app)
       .post(`/api/v1/events/${eventId}/registrations/${regId}/verify-payment`)
