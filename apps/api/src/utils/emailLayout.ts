@@ -1,6 +1,6 @@
 import { escapeHtml } from "../services/email.service.js";
 
-export type EmailPillTone =
+type EmailPillTone =
   | "confirmed"
   | "pending"
   | "rejected"
@@ -13,7 +13,7 @@ export interface EmailDetailRow {
   mono?: boolean;
 }
 
-export interface EmailCallout {
+interface EmailCallout {
   title: string;
   body: string;
   tone?: "default" | "highlight" | "alert";
@@ -25,7 +25,7 @@ export interface EmailCallout {
   };
 }
 
-export interface EmailButton {
+interface EmailButton {
   label: string;
   href: string;
   variant?: "primary" | "secondary";
