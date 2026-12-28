@@ -3,7 +3,7 @@ import { httpsUrlSchema } from "./common.js";
 
 export const UPI_REFERENCE_REGEX = /^\d{12}$/;
 export const UPI_REFERENCE_ERROR =
-  "Enter a valid 12-digit UPI Reference Number";
+  "Enter a valid 12-digit UPI Transaction ID";
 
 export const upiReferenceSchema = z
   .string()

@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { EVENT_MODES, EVENT_STATUSES, EVENT_TYPES } from "../enums.js";
-import { httpsUrlSchema, isoDateSchema, objectIdSchema } from "./common.js";
+import {
+  httpsUrlSchema,
+  isoDateSchema,
+  objectIdSchema,
+  optionalConfirmationLinkCreateSchema,
+  optionalConfirmationLinkLabelCreateSchema,
+  optionalConfirmationLinkLabelUpdateSchema,
+  optionalConfirmationLinkUpdateSchema,
+} from "./common.js";
 import { validatePaymentConfig } from "./payment.js";
 import {
   eventAgendaItemSchema,
@@ -93,6 +101,8 @@ const eventBaseSchema = z
     rulesUrl: httpsUrlSchema.optional(),
     contactInfo: eventContactInfoSchema.optional(),
     communityGroupUrl: httpsUrlSchema.optional(),
+    confirmationLink: optionalConfirmationLinkCreateSchema,
+    confirmationLinkLabel: optionalConfirmationLinkLabelCreateSchema,
     postRegistrationMessage: z.string().trim().max(500).optional(),
     agenda: z.array(eventAgendaItemSchema).max(50).default([]),
     faqs: z.array(eventFaqItemSchema).max(30).default([]),
@@ -216,6 +226,8 @@ export const updateEventSchema = z
     rulesUrl: httpsUrlSchema.nullable().optional(),
     contactInfo: eventContactInfoSchema.nullable().optional(),
     communityGroupUrl: httpsUrlSchema.nullable().optional(),
+    confirmationLink: optionalConfirmationLinkUpdateSchema,
+    confirmationLinkLabel: optionalConfirmationLinkLabelUpdateSchema,
     postRegistrationMessage: z.string().trim().max(500).nullable().optional(),
     agenda: z.array(eventAgendaItemSchema).max(50).optional(),
     faqs: z.array(eventFaqItemSchema).max(30).optional(),

@@ -463,7 +463,7 @@ export function HackathonTeamsPanel({
 										) : null}
 									</p>
 									<p className="text-ink-secondary">
-										One 12-digit UPI Reference Number and payment screenshot
+										One 12-digit UPI Transaction ID and payment screenshot
 										covers the entire team.
 									</p>
 									{upiId ? (
@@ -501,8 +501,8 @@ export function HackathonTeamsPanel({
 							</div>
 							<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 								<Input
-									label="UPI Reference Number"
-									placeholder="Enter 12-digit UPI Reference Number"
+									label="UPI Transaction ID"
+									placeholder="Enter 12-digit UPI Transaction ID"
 									maxLength={12}
 									error={utrError}
 									value={utrNumber}
@@ -572,9 +572,9 @@ export function HackathonTeamsPanel({
 					</div>
 					<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 						<Input
-							label="Updated UPI Reference Number"
+							label="Updated UPI Transaction ID"
 							placeholder={
-								myTeam.utrNumber ?? "Enter 12-digit UPI Reference Number"
+								myTeam.utrNumber ?? "Enter 12-digit UPI Transaction ID"
 							}
 							maxLength={12}
 							error={resubmitUtrError}

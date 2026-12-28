@@ -83,7 +83,7 @@ export async function uploadHackathonTeamPaymentScreenshot(
       },
     }).lean();
     if (duplicateUtr) {
-      throw conflict("This UPI Reference Number has already been submitted");
+      throw conflict("This UPI Transaction ID has already been used.");
     }
   }
 
@@ -145,6 +145,8 @@ async function sendHackathonPaymentStatusEmail(params: {
       startsAt: params.hackathon.startsAt,
       venueOrMode: "Hackathon",
       feeAmount: params.hackathon.feeAmount,
+      confirmationLink: params.hackathon.confirmationLink,
+      confirmationLinkLabel: params.hackathon.confirmationLinkLabel,
       postRegistrationMessage: params.hackathon.postRegistrationMessage,
       contactInfo: params.hackathon.contactInfo,
     },

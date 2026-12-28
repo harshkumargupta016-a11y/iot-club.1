@@ -10,17 +10,14 @@ export function MembershipWorkflowCard({
   const { user } = useAuth();
   return (
     <div className="portal-join-workflow-card">
-      <p className="membership-info__eyebrow">MEMBERSHIP WORKFLOW</p>
+      <p className="membership-info__eyebrow">JOIN THE CLUB</p>
       <h2 className="membership-info__headline">{joinSection.headline}</h2>
       <p className="membership-info__desc">{joinSection.description}</p>
 
       <ol className="membership-info__steps">
         <li>Submit your application with your email.</li>
-        <li>Club admin reviews and approves your application.</li>
-        <li>
-          Once approved, your email is ready for account setup at{" "}
-          <strong>/register</strong>.
-        </li>
+        <li>Our team reviews your application.</li>
+        <li>Once approved, create your account and sign in.</li>
       </ol>
 
       {!user ? (

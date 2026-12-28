@@ -477,8 +477,8 @@ export function QrCheckInPanel({
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-end">
 				<div className="flex-1">
 					<Input
-						label="Staff QR Check-In Token"
-						placeholder="Paste or scan member QR token..."
+						label="Event Check-In Code"
+						placeholder="Paste or scan member check-in code..."
 						value={qrScanInput}
 						onChange={(e) => {
 							setQrScanInput(e.target.value);

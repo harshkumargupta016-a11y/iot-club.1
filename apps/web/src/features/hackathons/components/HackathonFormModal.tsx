@@ -103,6 +103,8 @@ export function HackathonFormModal({
 		upiId: "",
 		bankingName: "",
 		paymentInstructions: "",
+		confirmationLink: "",
+		confirmationLinkLabel: "",
 	});
 	const [pendingQrFile, setPendingQrFile] = useState<File | null>(null);
 	const [liveQrUrl, setLiveQrUrl] = useState<string | undefined>(undefined);
@@ -160,6 +162,8 @@ export function HackathonFormModal({
 				upiId: initial.upiId ?? "",
 				bankingName: initial.bankingName ?? "",
 				paymentInstructions: initial.paymentInstructions ?? "",
+				confirmationLink: initial.confirmationLink ?? "",
+				confirmationLinkLabel: initial.confirmationLinkLabel ?? "",
 			});
 			setLiveQrUrl(initial.paymentQrUrl);
 			setPendingQrFile(null);
@@ -203,6 +207,8 @@ export function HackathonFormModal({
 				upiId: "",
 				bankingName: "",
 				paymentInstructions: "",
+				confirmationLink: "",
+				confirmationLinkLabel: "",
 			});
 			setLiveQrUrl(undefined);
 			setPendingQrFile(null);
@@ -330,6 +336,10 @@ export function HackathonFormModal({
 							bankingName: paymentConfig.bankingName.trim() || null,
 							paymentInstructions:
 								paymentConfig.paymentInstructions.trim() || null,
+							confirmationLink:
+								paymentConfig.confirmationLink?.trim() || null,
+							confirmationLinkLabel:
+								paymentConfig.confirmationLinkLabel?.trim() || null,
 						}
 					: mode === "edit"
 						? {
@@ -337,6 +347,8 @@ export function HackathonFormModal({
 								upiId: null,
 								bankingName: null,
 								paymentInstructions: null,
+								confirmationLink: null,
+								confirmationLinkLabel: null,
 							}
 						: {}),
 				tracks,
@@ -422,7 +434,7 @@ export function HackathonFormModal({
 						}}
 					/>
 					<Input
-						label="URL Slug"
+						label="Page Link"
 						placeholder="auto-generated-from-title"
 						hint={`Public URL: /events/${slug.trim() || toHackathonSlug(title) || "your-slug"}`}
 						value={slug}

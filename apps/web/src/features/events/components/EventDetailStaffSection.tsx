@@ -179,6 +179,7 @@ export function EventDetailStaffSection({
       {isStaffRole && event.requiresPayment ? (
         <PaymentVerificationQueue
           feeAmount={event.feeAmount}
+          hasConfirmationLink={Boolean(event.confirmationLink)}
           roster={roster}
           rosterLoading={rosterLoading}
           actionPending={verifyPaymentPending || resendConfirmationPending}

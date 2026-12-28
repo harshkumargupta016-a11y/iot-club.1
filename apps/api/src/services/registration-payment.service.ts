@@ -45,6 +45,8 @@ async function sendPaymentStatusEmail(params: {
       venueOrMode,
       feeAmount: params.event.feeAmount,
       communityGroupUrl: params.event.communityGroupUrl,
+      confirmationLink: params.event.confirmationLink,
+      confirmationLinkLabel: params.event.confirmationLinkLabel,
       postRegistrationMessage: params.event.postRegistrationMessage,
       contactInfo: params.event.contactInfo,
     },

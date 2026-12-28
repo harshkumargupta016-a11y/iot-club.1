@@ -57,7 +57,7 @@ describe("QR Ticket Display, Camera Scanner & Admin UI Guards", () => {
 			screen.getByRole("button", { name: /scan qr with camera/i }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByLabelText(/staff qr check-in token/i),
+			screen.getByLabelText(/event check-in code/i),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText("Aarav Mehta - Marked present"),

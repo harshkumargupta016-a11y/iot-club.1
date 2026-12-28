@@ -175,6 +175,12 @@ export function toEventDto(
     ...(includeGatedDetails && event.communityGroupUrl
       ? { communityGroupUrl: event.communityGroupUrl }
       : {}),
+    ...(includeGatedDetails && event.confirmationLink
+      ? { confirmationLink: event.confirmationLink }
+      : {}),
+    ...(includeGatedDetails && event.confirmationLinkLabel
+      ? { confirmationLinkLabel: event.confirmationLinkLabel }
+      : {}),
     ...(event.postRegistrationMessage
       ? { postRegistrationMessage: event.postRegistrationMessage }
       : {}),

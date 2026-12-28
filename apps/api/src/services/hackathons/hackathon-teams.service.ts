@@ -778,7 +778,7 @@ export async function finalizeTeamRegistration(
       .select("_id")
       .lean();
     if (duplicateUtr) {
-      throw conflict("This UPI Reference Number has already been submitted");
+      throw conflict("This UPI Transaction ID has already been used.");
     }
     if (!paymentInput.screenshotBuffer && !team.paymentScreenshot?.url) {
       throw validationError(

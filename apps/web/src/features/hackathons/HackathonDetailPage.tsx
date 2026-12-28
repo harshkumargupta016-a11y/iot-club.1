@@ -488,6 +488,7 @@ export function HackathonDetailPage() {
         <Card>
           <PaymentVerificationQueue
             feeAmount={hackathon.feeAmount}
+            hasConfirmationLink={Boolean(hackathon.confirmationLink)}
             serverQueue={
               paymentsQuery.data
                 ? {
@@ -504,7 +505,7 @@ export function HackathonDetailPage() {
               verifyPaymentMutation.isPending ||
               resendPaymentEmailMutation.isPending
             }
-            searchLabel="Search UPI Reference Number / Team / Leader"
+            searchLabel="Search UPI Transaction ID / Team / Leader"
             searchPlaceholder="Team name, 12-digit UPI ref, leader name, or email..."
             emailLabel="Copy leader email"
             onExportCsv={handleExportPaymentsCsv}

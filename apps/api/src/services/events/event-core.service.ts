@@ -147,6 +147,12 @@ export async function createEvent(
           ...(input.communityGroupUrl
             ? { communityGroupUrl: input.communityGroupUrl }
             : {}),
+          ...(input.confirmationLink
+            ? { confirmationLink: input.confirmationLink }
+            : {}),
+          ...(input.confirmationLinkLabel
+            ? { confirmationLinkLabel: input.confirmationLinkLabel }
+            : {}),
           ...(input.postRegistrationMessage
             ? { postRegistrationMessage: input.postRegistrationMessage }
             : {}),

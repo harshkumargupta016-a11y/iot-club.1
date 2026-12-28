@@ -73,6 +73,8 @@ function toEventEditDefaults(event: EventDto): UpdateEventInput {
 		upiId: event.upiId ?? "",
 		bankingName: event.bankingName ?? "",
 		paymentInstructions: event.paymentInstructions ?? "",
+		confirmationLink: event.confirmationLink ?? "",
+		confirmationLinkLabel: event.confirmationLinkLabel ?? "",
 		prerequisites: event.prerequisites ?? "",
 		toolsRequired: event.toolsRequired ?? "",
 		resourcesUrl: event.resourcesUrl ?? "",
@@ -141,6 +143,8 @@ export function EventEditModal({
 	const watchedUpiId = form.watch("upiId");
 	const watchedBankingName = form.watch("bankingName");
 	const watchedPaymentInstructions = form.watch("paymentInstructions");
+	const watchedConfirmationLink = form.watch("confirmationLink");
+	const watchedConfirmationLinkLabel = form.watch("confirmationLinkLabel");
 
 	const { errors } = form.formState;
 
@@ -205,6 +209,8 @@ export function EventEditModal({
 						upiId: null,
 						bankingName: null,
 						paymentInstructions: null,
+						confirmationLink: null,
+						confirmationLinkLabel: null,
 					}),
 		};
 
@@ -242,7 +248,7 @@ export function EventEditModal({
 						{...form.register("title")}
 					/>
 					<Input
-						label="URL Slug"
+						label="Page Link"
 						placeholder="auto-generated-from-title"
 						hint={`Public URL: /events/${(typeof watchedSlug === "string" ? watchedSlug.trim() : "") || "your-slug"}`}
 						error={errors.slug?.message}
@@ -435,6 +441,8 @@ export function EventEditModal({
 								upiId: watchedUpiId ?? "",
 								bankingName: watchedBankingName ?? "",
 								paymentInstructions: watchedPaymentInstructions ?? "",
+								confirmationLink: watchedConfirmationLink ?? "",
+								confirmationLinkLabel: watchedConfirmationLinkLabel ?? "",
 							}}
 							errors={{
 								...(errors.feeAmount?.message
@@ -448,6 +456,15 @@ export function EventEditModal({
 									: {}),
 								...(errors.paymentInstructions?.message
 									? { paymentInstructions: errors.paymentInstructions.message }
+									: {}),
+								...(errors.confirmationLink?.message
+									? { confirmationLink: errors.confirmationLink.message }
+									: {}),
+								...(errors.confirmationLinkLabel?.message
+									? {
+											confirmationLinkLabel:
+												errors.confirmationLinkLabel.message,
+										}
 									: {}),
 							}}
 							onChange={(next) => {
@@ -471,6 +488,16 @@ export function EventEditModal({
 								form.setValue(
 									"paymentInstructions",
 									toNullableText(next.paymentInstructions),
+									{ shouldDirty: true, shouldValidate: true },
+								);
+								form.setValue(
+									"confirmationLink",
+									toNullableText(next.confirmationLink ?? ""),
+									{ shouldDirty: true, shouldValidate: true },
+								);
+								form.setValue(
+									"confirmationLinkLabel",
+									toNullableText(next.confirmationLinkLabel ?? ""),
 									{ shouldDirty: true, shouldValidate: true },
 								);
 							}}

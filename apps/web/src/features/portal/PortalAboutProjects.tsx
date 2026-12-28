@@ -143,12 +143,9 @@ export function PortalAboutProjects({
 
           {featuredProjects.length === 0 ? (
             <div className="portal-empty-box">
-              <p className="portal-empty-box__title">
-                No featured projects selected yet
-              </p>
+              <p className="portal-empty-box__title">No featured projects yet</p>
               <p className="portal-empty-box__desc">
-                Active and completed club builds selected by an admin appear
-                here. Browse the full project directory in the meantime.
+                Browse all club builds in the directory.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Link to="/projects" className="portal-empty-box__btn">

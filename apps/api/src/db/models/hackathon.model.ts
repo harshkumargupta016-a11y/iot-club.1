@@ -62,6 +62,8 @@ export interface IHackathon extends Document {
   prizes?: string | HackathonPrizeItemDto[];
   rulesUrl?: string;
   contactInfo?: EventContactInfoDto;
+  confirmationLink?: string;
+  confirmationLinkLabel?: string;
   postRegistrationMessage?: string;
   submissionRequirements?: EventSubmissionRequirementsDto;
   banner?: {
@@ -188,6 +190,8 @@ const hackathonSchema = new Schema<IHackathon>(
       socialHandle: { type: String, trim: true, maxlength: 120 },
     },
     postRegistrationMessage: { type: String, trim: true, maxlength: 500 },
+    confirmationLink: { type: String, trim: true, maxlength: 500 },
+    confirmationLinkLabel: { type: String, trim: true, maxlength: 60 },
     submissionRequirements: {
       type: new Schema(
         {

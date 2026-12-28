@@ -14,6 +14,10 @@ import {
   httpsUrlSchema,
   isoDateSchema,
   objectIdSchema,
+  optionalConfirmationLinkCreateSchema,
+  optionalConfirmationLinkLabelCreateSchema,
+  optionalConfirmationLinkLabelUpdateSchema,
+  optionalConfirmationLinkUpdateSchema,
   type MediaAssetDto,
 } from "./common.js";
 import {
@@ -162,6 +166,8 @@ export const createHackathonSchema = z
     prizes: hackathonPrizesSchema.optional(),
     rulesUrl: httpsUrlSchema.optional(),
     contactInfo: eventContactInfoSchema.optional(),
+    confirmationLink: optionalConfirmationLinkCreateSchema,
+    confirmationLinkLabel: optionalConfirmationLinkLabelCreateSchema,
     postRegistrationMessage: z.string().trim().max(500).optional(),
     submissionRequirements: eventSubmissionRequirementsSchema.optional(),
   })
@@ -251,6 +257,8 @@ export const updateHackathonSchema = z
     prizes: hackathonPrizesSchema.nullable().optional(),
     rulesUrl: httpsUrlSchema.nullable().optional(),
     contactInfo: eventContactInfoSchema.nullable().optional(),
+    confirmationLink: optionalConfirmationLinkUpdateSchema,
+    confirmationLinkLabel: optionalConfirmationLinkLabelUpdateSchema,
     postRegistrationMessage: z.string().trim().max(500).nullable().optional(),
     submissionRequirements: eventSubmissionRequirementsSchema
       .nullable()
@@ -448,6 +456,8 @@ export interface HackathonDto {
   prizes?: string | HackathonPrizeItemDto[];
   rulesUrl?: string;
   contactInfo?: EventContactInfoDto;
+  confirmationLink?: string;
+  confirmationLinkLabel?: string;
   postRegistrationMessage?: string;
   submissionRequirements?: EventSubmissionRequirementsDto;
   banner?: MediaAssetDto | null;

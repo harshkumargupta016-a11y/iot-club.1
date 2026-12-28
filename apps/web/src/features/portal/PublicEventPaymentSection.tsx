@@ -226,7 +226,7 @@ export function RegistrationPaymentStatusCard({
 
           {registration.utrNumber ? (
             <p className="font-mono text-xs text-ink-secondary tabular-nums">
-              UPI Reference Number: {registration.utrNumber}
+              UPI Transaction ID: {registration.utrNumber}
             </p>
           ) : null}
 

@@ -81,7 +81,7 @@ export async function refreshUserSession(
   try {
     verifyRefreshToken(rawRefreshToken);
   } catch {
-    throw unauthorized("Invalid or expired refresh token");
+    throw unauthorized("Your session expired. Please sign in again.");
   }
 
   const tokenHash = sha256Hex(rawRefreshToken);
@@ -90,7 +90,7 @@ export async function refreshUserSession(
   });
 
   if (!existingSession) {
-    throw unauthorized("Refresh session not found");
+    throw unauthorized("Your session expired. Please sign in again.");
   }
 
   if (existingSession.isRotated || existingSession.revokedAt) {
@@ -114,11 +114,11 @@ export async function refreshUserSession(
       ...(meta.userAgent ? { userAgent: meta.userAgent } : {}),
     });
 
-    throw unauthorized("Session compromised; all tokens in family revoked");
+    throw unauthorized("Your session was ended for security. Please sign in again.");
   }
 
   if (existingSession.expiresAt <= new Date()) {
-    throw unauthorized("Refresh session expired");
+    throw unauthorized("Your session expired. Please sign in again.");
   }
 
   const user = await UserModel.findById(existingSession.userId);
@@ -147,7 +147,7 @@ export async function refreshUserSession(
     );
 
     if (!rotated) {
-      throw unauthorized("Refresh token already rotated");
+      throw unauthorized("Your session expired. Please sign in again.");
     }
 
     await UserSessionModel.create(

@@ -184,6 +184,8 @@ export function CreateEventTypeFields({
 					upiId: form.watch("upiId") ?? "",
 					bankingName: form.watch("bankingName") ?? "",
 					paymentInstructions: form.watch("paymentInstructions") ?? "",
+					confirmationLink: form.watch("confirmationLink") ?? "",
+					confirmationLinkLabel: form.watch("confirmationLinkLabel") ?? "",
 				}}
 				onChange={(next) => {
 					form.setValue("requiresPayment", next.requiresPayment);
@@ -199,6 +201,18 @@ export function CreateEventTypeFields({
 					form.setValue(
 						"paymentInstructions",
 						next.paymentInstructions.trim() ? next.paymentInstructions : null,
+					);
+					form.setValue(
+						"confirmationLink",
+						next.confirmationLink?.trim()
+							? next.confirmationLink.trim()
+							: undefined,
+					);
+					form.setValue(
+						"confirmationLinkLabel",
+						next.confirmationLinkLabel?.trim()
+							? next.confirmationLinkLabel.trim()
+							: undefined,
 					);
 				}}
 				pendingQrFile={pendingPaymentQr}
@@ -217,6 +231,18 @@ export function CreateEventTypeFields({
 						? {
 								paymentInstructions:
 									form.formState.errors.paymentInstructions.message,
+							}
+						: {}),
+					...(form.formState.errors.confirmationLink?.message
+						? {
+								confirmationLink:
+									form.formState.errors.confirmationLink.message,
+							}
+						: {}),
+					...(form.formState.errors.confirmationLinkLabel?.message
+						? {
+								confirmationLinkLabel:
+									form.formState.errors.confirmationLinkLabel.message,
 							}
 						: {}),
 				}}

@@ -64,6 +64,8 @@ export interface IEvent extends Document {
   rulesUrl?: string;
   contactInfo?: EventContactInfoDto;
   communityGroupUrl?: string;
+  confirmationLink?: string;
+  confirmationLinkLabel?: string;
   postRegistrationMessage?: string;
   agenda: EventAgendaItemDto[];
   faqs: EventFaqItemDto[];
@@ -153,6 +155,8 @@ const eventSchema = new Schema<IEvent>(
       socialHandle: { type: String, trim: true, maxlength: 120 },
     },
     communityGroupUrl: { type: String, trim: true, maxlength: 500 },
+    confirmationLink: { type: String, trim: true, maxlength: 500 },
+    confirmationLinkLabel: { type: String, trim: true, maxlength: 60 },
     postRegistrationMessage: { type: String, trim: true, maxlength: 500 },
     agenda: {
       type: [

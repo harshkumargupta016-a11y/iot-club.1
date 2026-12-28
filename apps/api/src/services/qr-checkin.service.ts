@@ -81,11 +81,11 @@ export async function checkInWithQrToken(
   try {
     payload = verifyQrToken(qrToken);
   } catch {
-    throw badRequest("Invalid or expired QR check-in token");
+    throw badRequest("Invalid or expired check-in QR code.");
   }
 
   if (payload.eventId !== eventId) {
-    throw badRequest("QR ticket does not belong to this event");
+    throw badRequest("This check-in pass doesn't belong to this event.");
   }
 
   const tokenHash = sha256Hex(qrToken);

@@ -39,12 +39,12 @@ export function validationError(
   return new AppError(400, ERROR_CODES.VALIDATION_ERROR, message, details);
 }
 
-export function unauthorized(message = "Authentication required"): AppError {
+export function unauthorized(message = "Please sign in to continue."): AppError {
   return new AppError(401, ERROR_CODES.UNAUTHORIZED, message);
 }
 
 export function forbidden(
-  message = "You do not have permission to perform this action",
+  message = "You don't have permission to do that.",
 ): AppError {
   return new AppError(403, ERROR_CODES.FORBIDDEN, message);
 }

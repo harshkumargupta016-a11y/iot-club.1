@@ -70,7 +70,7 @@ export function CreateBadgeModal({
       ) : null}
       <div className="space-y-4">
         <Input
-          label="Slug"
+          label="Page Link"
           placeholder="pcb-master"
           value={badgeSlug}
           onChange={(e) => {

@@ -133,11 +133,11 @@ export function PaymentVerificationModals<T extends PaymentVerificationRow>({
 							{screenshotTarget.utrNumber ? (
 								<div className="flex items-center gap-1.5 font-mono text-xs text-ink-secondary tabular-nums">
 									<span>
-										UPI Reference Number: {screenshotTarget.utrNumber}
+										UPI Transaction ID: {screenshotTarget.utrNumber}
 									</span>
 									<CopyButton
 										value={screenshotTarget.utrNumber}
-										label="Copy UPI Reference Number"
+										label="Copy UPI Transaction ID"
 									/>
 								</div>
 							) : null}
@@ -243,7 +243,7 @@ export function PaymentVerificationModals<T extends PaymentVerificationRow>({
 								{confirmTarget.utrNumber ? (
 									<>
 										{" "}
-										(UPI Reference Number:{" "}
+										(UPI Transaction ID:{" "}
 										<span className="font-mono tabular-nums text-ink-primary">
 											{confirmTarget.utrNumber}
 										</span>
@@ -288,7 +288,7 @@ export function PaymentVerificationModals<T extends PaymentVerificationRow>({
 							{rejectTarget.utrNumber ? (
 								<>
 									{" "}
-									(UPI Reference Number:{" "}
+									(UPI Transaction ID:{" "}
 									<span className="font-mono tabular-nums text-ink-primary">
 										{rejectTarget.utrNumber}
 									</span>
@@ -299,7 +299,7 @@ export function PaymentVerificationModals<T extends PaymentVerificationRow>({
 						</p>
 						<Input
 							label="Rejection reason"
-							placeholder="e.g., UPI Reference Number does not match bank statement"
+							placeholder="e.g., UPI Transaction ID does not match bank statement"
 							value={rejectReason}
 							onChange={(e) => {
 								setRejectReason(e.target.value);
@@ -341,7 +341,7 @@ export function PaymentVerificationModals<T extends PaymentVerificationRow>({
 							{holdTarget.utrNumber ? (
 								<>
 									{" "}
-									(UPI Reference Number:{" "}
+									(UPI Transaction ID:{" "}
 									<span className="font-mono tabular-nums text-ink-primary">
 										{holdTarget.utrNumber}
 									</span>

@@ -236,6 +236,20 @@ export async function updateEvent(
         event.communityGroupUrl = input.communityGroupUrl;
       }
     }
+    if (input.confirmationLink !== undefined) {
+      if (input.confirmationLink === null) {
+        event.set("confirmationLink", undefined);
+      } else {
+        event.confirmationLink = input.confirmationLink;
+      }
+    }
+    if (input.confirmationLinkLabel !== undefined) {
+      if (input.confirmationLinkLabel === null) {
+        event.set("confirmationLinkLabel", undefined);
+      } else {
+        event.confirmationLinkLabel = input.confirmationLinkLabel;
+      }
+    }
     if (input.postRegistrationMessage !== undefined) {
       if (input.postRegistrationMessage === null) {
         event.set("postRegistrationMessage", undefined);

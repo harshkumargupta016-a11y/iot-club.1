@@ -191,7 +191,7 @@ export function EventDetailMetadataCard({
           </div>
           {activeRegistration.utrNumber ? (
             <p className="font-mono text-ink-secondary tabular-nums">
-              UPI Reference Number: {activeRegistration.utrNumber}
+              UPI Transaction ID: {activeRegistration.utrNumber}
             </p>
           ) : null}
           {activeRegistration.paymentStatus === "rejected" &&

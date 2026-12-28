@@ -1,13 +1,8 @@
-import { formatDateTime } from "@iot-club/shared";
 import { getEnv } from "../config/env.js";
-import { escapeHtml } from "./email.service.js";
-
-interface PaymentEmailContactInfo {
-  name?: string | undefined;
-  email?: string | undefined;
-  phone?: string | undefined;
-  socialHandle?: string | undefined;
-}
+import {
+  renderPastelEmailHtml,
+  type EmailDetailRow,
+} from "../utils/emailLayout.js";
 
 export interface PaymentStatusEmailTarget {
   entityLabel: "event" | "hackathon";
@@ -17,14 +12,19 @@ export interface PaymentStatusEmailTarget {
   venueOrMode: string;
   feeAmount?: number | null | undefined;
   communityGroupUrl?: string | undefined;
+  confirmationLink?: string | undefined;
+  confirmationLinkLabel?: string | undefined;
   postRegistrationMessage?: string | undefined;
-  contactInfo?: PaymentEmailContactInfo | undefined;
+  contactInfo?:
+    | {
+        name?: string | undefined;
+        phone?: string | undefined;
+        email?: string | undefined;
+        socialHandle?: string | undefined;
+      }
+    | undefined;
 }
 
-/**
- * Builds subject, plain-text, and HTML content for payment status emails
- * shared across Events and Hackathons.
- */
 export function buildPaymentStatusEmailContent(params: {
   status: "confirmed" | "rejected" | "flagged_hold";
   recipientName: string;
@@ -36,145 +36,211 @@ export function buildPaymentStatusEmailContent(params: {
   const { status, recipientName, target, teamName, utrNumber, rejectionReason } =
     params;
   const env = getEnv();
-  const baseOrigin = env.allowedCorsOrigins[0] ?? "";
-  const pageUrl = `${baseOrigin}/events/${target.slug}`;
-  const formattedDate = formatDateTime(target.startsAt, {
+  const pageUrl = `${env.APP_BASE_URL}/events/${encodeURIComponent(target.slug)}`;
+  const datePart = target.startsAt.toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
   });
-  const safeName = escapeHtml(recipientName);
-  const safeTitle = escapeHtml(target.title);
-  const safeVenue = escapeHtml(target.venueOrMode);
-  const safeUtr = utrNumber ? escapeHtml(utrNumber) : "N/A";
+  const timePart = target.startsAt
+    .toLocaleTimeString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    })
+    .toUpperCase();
+  const formattedDate = `${datePart}, ${timePart}`;
   const feeText =
-    target.feeAmount != null ? `INR ${target.feeAmount.toFixed(2)}` : "Paid";
-  const teamSuffix = teamName ? ` for team "${teamName}"` : "";
-  const safeTeamSuffix = teamName
-    ? ` for team <strong>${escapeHtml(teamName)}</strong>`
-    : "";
+    target.feeAmount != null && target.feeAmount > 0
+      ? `INR ${target.feeAmount}`
+      : "Paid";
+  const teamSuffix = teamName ? ` for team ${teamName}` : "";
 
   const contactParts: string[] = [];
-  const contactHtmlParts: string[] = [];
-  if (target.contactInfo?.name) {
-    contactParts.push(`Organizer: ${target.contactInfo.name}`);
-    contactHtmlParts.push(
-      `<li><strong>Organizer:</strong> ${escapeHtml(target.contactInfo.name)}</li>`,
-    );
-  }
-  if (target.contactInfo?.email) {
-    contactParts.push(`Email: ${target.contactInfo.email}`);
-    contactHtmlParts.push(
-      `<li><strong>Email:</strong> ${escapeHtml(target.contactInfo.email)}</li>`,
-    );
-  }
-  if (target.contactInfo?.phone) {
-    contactParts.push(`Phone: ${target.contactInfo.phone}`);
-    contactHtmlParts.push(
-      `<li><strong>Phone:</strong> ${escapeHtml(target.contactInfo.phone)}</li>`,
-    );
-  }
+  if (target.contactInfo?.name) contactParts.push(target.contactInfo.name);
+  if (target.contactInfo?.email) contactParts.push(target.contactInfo.email);
+  if (target.contactInfo?.phone) contactParts.push(target.contactInfo.phone);
   if (target.contactInfo?.socialHandle) {
-    contactParts.push(`Social: ${target.contactInfo.socialHandle}`);
-    contactHtmlParts.push(
-      `<li><strong>Social:</strong> ${escapeHtml(target.contactInfo.socialHandle)}</li>`,
-    );
+    contactParts.push(target.contactInfo.socialHandle);
   }
-  const contactTextBlock =
-    contactParts.length > 0
-      ? ["", "Organizer Contact:", ...contactParts].join("\n")
-      : "";
-  const contactHtmlBlock =
-    contactHtmlParts.length > 0
-      ? `<p><strong>Organizer Contact:</strong></p><ul>${contactHtmlParts.join("")}</ul>`
-      : "";
+  const contactSummary =
+    contactParts.length > 0 ? contactParts.join(" · ") : undefined;
+
+  const baseDetails: EmailDetailRow[] = [
+    {
+      label: target.entityLabel === "hackathon" ? "Hackathon" : "Event",
+      value: target.title,
+    },
+    ...(teamName ? [{ label: "Team", value: teamName }] : []),
+    { label: "Date & Time", value: `${formattedDate} IST`, mono: true },
+    { label: "Venue / Mode", value: target.venueOrMode },
+    { label: "Amount", value: feeText, mono: true },
+    { label: "UPI Transaction ID", value: utrNumber ?? "N/A", mono: true },
+    ...(contactSummary
+      ? [{ label: "Organizers", value: contactSummary }]
+      : []),
+  ];
+
+  const pageLabel =
+    target.entityLabel === "hackathon" ? "Hackathon Page" : "Event Page";
 
   if (status === "confirmed") {
-    const subject = `Payment Confirmed & Registration Verified: ${target.title}`;
+    const subject = `Payment Confirmed: ${target.title}`;
+    const confirmationLink = target.confirmationLink?.trim() || undefined;
+    const confirmationLinkLabel =
+      target.confirmationLinkLabel?.trim() || "Join Event Group / Access Link";
     const postMsgText = target.postRegistrationMessage
       ? `\nNote from Organizers: ${target.postRegistrationMessage}\n`
+      : "";
+    const confirmLinkText = confirmationLink
+      ? `\nNext Step (${confirmationLinkLabel}): ${confirmationLink}\n`
       : "";
     const groupText = target.communityGroupUrl
       ? `Community Group: ${target.communityGroupUrl}`
       : "";
-    const pageLabel =
-      target.entityLabel === "hackathon" ? "Hackathon Page" : "Event Page";
+
     const text = [
       `Hi ${recipientName},`,
       "",
-      `Your payment (${feeText}, UPI Reference Number: ${utrNumber ?? "N/A"})${teamSuffix} for ${target.title} has been confirmed.`,
-      `Date: ${formattedDate}`,
+      `Your payment (${feeText}, UPI Transaction ID: ${utrNumber ?? "N/A"})${teamSuffix} for ${target.title} has been confirmed.`,
+      `Date: ${formattedDate} IST`,
       `Venue / Mode: ${target.venueOrMode}`,
       `${pageLabel}: ${pageUrl}`,
+      ...(confirmLinkText ? [confirmLinkText] : []),
       ...(groupText ? [groupText] : []),
       ...(postMsgText ? [postMsgText] : []),
-      ...(contactTextBlock ? [contactTextBlock] : []),
+      ...(contactSummary ? [`Organizers: ${contactSummary}`] : []),
       "",
       "See you there!",
       "IoT Club",
     ].join("\n");
-    const html = [
-      `<p>Hi ${safeName},</p>`,
-      `<p>Your payment (<strong>${escapeHtml(feeText)}</strong>, UPI Reference Number: <code>${safeUtr}</code>)${safeTeamSuffix} for <strong>${safeTitle}</strong> has been confirmed.</p>`,
-      `<ul>`,
-      `<li><strong>Date:</strong> ${escapeHtml(formattedDate)}</li>`,
-      `<li><strong>Venue / Mode:</strong> ${safeVenue}</li>`,
-      `<li><strong>${pageLabel}:</strong> <a href="${escapeHtml(pageUrl)}">${escapeHtml(pageUrl)}</a></li>`,
+
+    const paragraphs = [
+      `Your payment${teamSuffix} for ${target.title} has been verified and confirmed.`,
+      ...(target.postRegistrationMessage ? [target.postRegistrationMessage] : []),
+    ];
+
+    const details: EmailDetailRow[] = [
+      ...baseDetails,
       ...(target.communityGroupUrl
-        ? [
-            `<li><strong>Community Group:</strong> <a href="${escapeHtml(target.communityGroupUrl)}">${escapeHtml(target.communityGroupUrl)}</a></li>`,
-          ]
+        ? [{ label: "Community Group", value: target.communityGroupUrl }]
         : []),
-      `</ul>`,
-      ...(target.postRegistrationMessage
-        ? [
-            `<p><strong>Note from Organizers:</strong> ${escapeHtml(target.postRegistrationMessage)}</p>`,
-          ]
-        : []),
-      contactHtmlBlock,
-      `<p>See you there!<br/>IoT Club</p>`,
-    ].join("");
+    ];
+
+    const html = renderPastelEmailHtml({
+      pillLabel: "Payment Confirmed",
+      pillTone: "confirmed",
+      eyebrow:
+        target.entityLabel === "hackathon"
+          ? "Hackathon Registration"
+          : "Event Registration",
+      heading: `You're confirmed for ${target.title}`,
+      greeting: `Hi ${recipientName},`,
+      paragraphs,
+      details,
+      ...(confirmationLink
+        ? {
+            callout: {
+              title: "Next Step",
+              body: "Your spot is confirmed. Use the link below to join the official participant group for updates and announcements.",
+              tone: "highlight",
+              cta: {
+                label: confirmationLinkLabel,
+                href: confirmationLink,
+                variant: "primary",
+                showRawUrl: true,
+              },
+            },
+          }
+        : {}),
+      cta: {
+        label: `Open ${pageLabel}`,
+        href: pageUrl,
+        variant: confirmationLink ? "secondary" : "primary",
+        showRawUrl: !confirmationLink,
+      },
+    });
+
     return { subject, text, html };
   }
 
   if (status === "rejected") {
     const reasonText =
       rejectionReason ?? "Payment details could not be verified.";
-    const subject = `Payment Rejected: ${target.title}`;
+    const subject = `Payment Action Needed: ${target.title}`;
     const text = [
       `Hi ${recipientName},`,
       "",
-      `Your payment submission (UPI Reference Number: ${utrNumber ?? "N/A"})${teamSuffix} for ${target.title} was rejected.`,
+      `Your payment submission (UPI Transaction ID: ${utrNumber ?? "N/A"})${teamSuffix} for ${target.title} was rejected.`,
       `Reason: ${reasonText}`,
       "",
       `Next steps: upload a clear payment screenshot on the ${target.entityLabel} page (${pageUrl}) or contact the organizers.`,
-      ...(contactTextBlock ? [contactTextBlock] : []),
+      ...(contactSummary ? [`Organizers: ${contactSummary}`] : []),
       "",
       "IoT Club",
     ].join("\n");
-    const html = [
-      `<p>Hi ${safeName},</p>`,
-      `<p>Your payment submission (UPI Reference Number: <code>${safeUtr}</code>)${safeTeamSuffix} for <strong>${safeTitle}</strong> was rejected.</p>`,
-      `<p><strong>Reason:</strong> ${escapeHtml(reasonText)}</p>`,
-      `<p><strong>Next steps:</strong> Upload an updated payment screenshot on the <a href="${escapeHtml(pageUrl)}">${target.entityLabel} page</a> or contact the organizers.</p>`,
-      contactHtmlBlock,
-      `<p>IoT Club</p>`,
-    ].join("");
+
+    const html = renderPastelEmailHtml({
+      pillLabel: "Action Needed",
+      pillTone: "rejected",
+      eyebrow:
+        target.entityLabel === "hackathon"
+          ? "Hackathon Payment"
+          : "Event Payment",
+      heading: `Payment needs attention for ${target.title}`,
+      greeting: `Hi ${recipientName},`,
+      paragraphs: [
+        `We couldn't verify your payment submission${teamSuffix} for ${target.title}. Please upload an updated, clear payment screenshot to complete your registration.`,
+      ],
+      details: baseDetails,
+      callout: {
+        title: "Organizer Note",
+        body: reasonText,
+        tone: "alert",
+      },
+      cta: {
+        label: "Upload Updated Screenshot",
+        href: pageUrl,
+        variant: "primary",
+        showRawUrl: true,
+      },
+    });
+
     return { subject, text, html };
   }
 
-  const subject = `Payment On Hold for Secondary Review: ${target.title}`;
+  const subject = `Payment Under Review: ${target.title}`;
   const text = [
     `Hi ${recipientName},`,
     "",
-    `Your payment submission (UPI Reference Number: ${utrNumber ?? "N/A"})${teamSuffix} for ${target.title} has been placed on hold for secondary review by our team.`,
+    `Your payment submission (UPI Transaction ID: ${utrNumber ?? "N/A"})${teamSuffix} for ${target.title} has been placed on hold for secondary review by our team.`,
     `We will notify you once the review is complete. Page: ${pageUrl}`,
     "",
     "IoT Club",
   ].join("\n");
-  const html = [
-    `<p>Hi ${safeName},</p>`,
-    `<p>Your payment submission (UPI Reference Number: <code>${safeUtr}</code>)${safeTeamSuffix} for <strong>${safeTitle}</strong> has been placed on hold for secondary review.</p>`,
-    `<p>We will email you as soon as the review is complete. You can check your status on the <a href="${escapeHtml(pageUrl)}">${target.entityLabel} page</a>.</p>`,
-    `<p>IoT Club</p>`,
-  ].join("");
+
+  const html = renderPastelEmailHtml({
+    pillLabel: "Under Review",
+    pillTone: "pending",
+    eyebrow:
+      target.entityLabel === "hackathon"
+        ? "Hackathon Payment"
+        : "Event Payment",
+    heading: `Payment under review for ${target.title}`,
+    greeting: `Hi ${recipientName},`,
+    paragraphs: [
+      `Your payment submission${teamSuffix} for ${target.title} is currently under secondary review by our organizers. We'll email you as soon as it's verified.`,
+    ],
+    details: baseDetails,
+    cta: {
+      label: `View ${pageLabel}`,
+      href: pageUrl,
+      variant: "secondary",
+      showRawUrl: true,
+    },
+  });
+
   return { subject, text, html };
 }

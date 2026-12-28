@@ -291,7 +291,9 @@ export function useEventDetailActions(params: UseEventDetailActionsParams) {
       const isAlreadyRedeemed = apiErr?.status === 409;
       setScanFeedback({
         type: isAlreadyRedeemed ? "already_checked_in" : "error",
-        message: apiErr?.message ?? "Failed to verify QR check-in token.",
+        message:
+          apiErr?.message ??
+          "Couldn't verify that check-in code. Please try again.",
       });
     },
   });

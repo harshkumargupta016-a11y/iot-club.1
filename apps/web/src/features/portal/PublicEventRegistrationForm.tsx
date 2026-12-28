@@ -381,14 +381,14 @@ export function PublicEventRegistrationForm({
 				<>
 					<div className="brutal-field">
 						<label htmlFor="ev-reg-utr" className="brutal-field__label">
-							UPI Reference Number *
+							UPI Transaction ID *
 						</label>
 						<input
 							id="ev-reg-utr"
 							type="text"
 							required
 							maxLength={12}
-							placeholder="Enter 12-digit UPI Reference Number"
+							placeholder="Enter 12-digit UPI Transaction ID"
 							className="brutal-input font-mono tabular-nums"
 							aria-invalid={
 								form.formState.errors.utrNumber ? "true" : undefined

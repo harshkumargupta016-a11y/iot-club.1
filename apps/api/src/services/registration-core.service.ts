@@ -146,7 +146,7 @@ export async function createEventRegistrationInTx(
       .session(session)
       .lean();
     if (duplicateUtr) {
-      throw conflict("This UPI Reference Number has already been submitted");
+      throw conflict("This UPI Transaction ID has already been used.");
     }
   }
 
@@ -257,7 +257,7 @@ export async function createEventRegistrationInTx(
       (err as { code: number }).code === 11000
     ) {
       throw conflict(
-        "Duplicate registration or UPI Reference Number already exists",
+        "You're already registered, or this UPI Transaction ID has already been used.",
       );
     }
     throw err;
