@@ -129,10 +129,10 @@ export function JoinFooterTab({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6">
       <Card className="space-y-4">
         <h2 className="text-lg font-semibold text-ink-primary">
-          Join Section Copy
+          Join Section
         </h2>
         <div className="grid grid-cols-2 gap-3">
           <Input
@@ -183,7 +183,7 @@ export function JoinFooterTab({
         <div className="space-y-3 border-t border-line pt-4">
           <h3 className="text-sm font-semibold text-ink-primary">Footer</h3>
           <Input
-            label="Footer Tagline"
+            label="Tagline"
             value={draft.footer.tagline}
             onChange={(e) => {
               setDraft((p) => ({
@@ -210,7 +210,7 @@ export function JoinFooterTab({
                   Footer Links
                 </h4>
                 <p className="text-xs text-ink-muted">
-                  Relative routes (e.g. /projects) or https:// URLs only.
+                  Relative paths (/projects) or https:// URLs.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -227,7 +227,7 @@ export function JoinFooterTab({
                     }));
                   }}
                 >
-                  Reset Canonical
+                  Reset Defaults
                 </Button>
                 <Button
                   size="sm"
@@ -311,10 +311,10 @@ export function JoinFooterTab({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold text-ink-primary">
-              Footer Club Channels
+              Club Channels
             </h2>
             <p className="text-xs text-ink-muted">
-              Displayed in the public site footer across all portal pages.
+              Shown in the public footer.
             </p>
           </div>
           <Button size="sm" variant="secondary" onClick={addSocialLink}>
@@ -324,7 +324,7 @@ export function JoinFooterTab({
         </div>
         {draft.socialLinks.length === 0 ? (
           <p className="text-sm text-ink-secondary">
-            No footer club channels configured.
+            No club channels added yet.
           </p>
         ) : (
           <div className="space-y-3">

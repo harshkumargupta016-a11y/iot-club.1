@@ -95,7 +95,7 @@ export function ProjectsTab({
       {draft.projectsSection.featuredProjectIds.length > 0 ? (
         <div className="space-y-2 rounded-md border border-line bg-subtle p-4">
           <h3 className="text-sm font-semibold text-ink-primary">
-            Display Order on Home Page
+            Display Order
           </h3>
           {draft.projectsSection.featuredProjectIds.map((pid, idx) => {
             const proj = allProjects.find((p) => p.id === pid);
@@ -157,7 +157,7 @@ export function ProjectsTab({
 
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-ink-primary">
-          Available Active / Completed Projects
+          Available Projects
         </h3>
         {isLoading ? (
           <LoadingSkeleton rows={3} />
@@ -167,7 +167,7 @@ export function ProjectsTab({
             projects under Projects first.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3">
             {allProjects.map((project) => {
               const selected =
                 draft.projectsSection.featuredProjectIds.includes(project.id);

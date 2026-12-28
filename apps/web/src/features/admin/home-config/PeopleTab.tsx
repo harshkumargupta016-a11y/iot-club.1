@@ -53,9 +53,9 @@ export function PeopleTab({
 
   return (
     <Card className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4">
         <Input
-          label="People Section Title"
+          label="Section Title"
           value={draft.peopleSection.title}
           onChange={(e) => {
             setDraft((p) => ({
@@ -65,7 +65,7 @@ export function PeopleTab({
           }}
         />
         <Input
-          label="People Section Subtitle"
+          label="Section Subtitle"
           value={draft.peopleSection.subtitle}
           onChange={(e) => {
             setDraft((p) => ({
@@ -81,7 +81,7 @@ export function PeopleTab({
 
       <div className="flex items-center justify-between border-t border-line pt-4">
         <h2 className="text-base font-semibold text-ink-primary">
-          Configured People ({draft.peopleSection.people.length})
+          People ({draft.peopleSection.people.length})
         </h2>
         <Button size="sm" onClick={onAddPerson}>
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -91,8 +91,7 @@ export function PeopleTab({
 
       {draft.peopleSection.people.length === 0 ? (
         <p className="text-sm text-ink-secondary">
-          No people added yet. Click &ldquo;Add Person&rdquo; to add faculty
-          advisors or student leads.
+          No people added yet.
         </p>
       ) : (
         <div className="space-y-3">
