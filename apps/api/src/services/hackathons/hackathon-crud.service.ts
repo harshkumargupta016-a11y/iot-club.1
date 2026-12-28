@@ -96,6 +96,8 @@ export async function createHackathon(
           socialHandle?: string | undefined;
         }
       | undefined;
+    confirmationLink?: string | undefined;
+    confirmationLinkLabel?: string | undefined;
     postRegistrationMessage?: string | undefined;
     submissionRequirements?: EventSubmissionRequirementsDto | undefined;
   },
@@ -163,6 +165,12 @@ export async function createHackathon(
     ...(input.prizes !== undefined ? { prizes: input.prizes } : {}),
     ...(input.rulesUrl ? { rulesUrl: input.rulesUrl } : {}),
     ...(cleanedContactInfo ? { contactInfo: cleanedContactInfo } : {}),
+    ...(input.confirmationLink
+      ? { confirmationLink: input.confirmationLink.trim() }
+      : {}),
+    ...(input.confirmationLinkLabel
+      ? { confirmationLinkLabel: input.confirmationLinkLabel.trim() }
+      : {}),
     ...(input.postRegistrationMessage
       ? { postRegistrationMessage: input.postRegistrationMessage.trim() }
       : {}),
@@ -182,7 +190,7 @@ export async function createHackathon(
     requestId: meta.requestId,
   });
 
-  return toHackathonDto(hackathon);
+  return toHackathonDto(hackathon, true);
 }
 
 export async function updateHackathon(
@@ -233,6 +241,8 @@ export async function updateHackathon(
         }
       | null
       | undefined;
+    confirmationLink?: string | null | undefined;
+    confirmationLinkLabel?: string | null | undefined;
     postRegistrationMessage?: string | null | undefined;
     submissionRequirements?: EventSubmissionRequirementsDto | null | undefined;
   },
@@ -417,6 +427,23 @@ export async function updateHackathon(
     if (!cleaned) hackathon.set("contactInfo", undefined);
     else hackathon.contactInfo = cleaned;
   }
+  if (input.confirmationLink !== undefined) {
+    if (input.confirmationLink === null || !input.confirmationLink.trim()) {
+      hackathon.set("confirmationLink", undefined);
+    } else {
+      hackathon.confirmationLink = input.confirmationLink.trim();
+    }
+  }
+  if (input.confirmationLinkLabel !== undefined) {
+    if (
+      input.confirmationLinkLabel === null ||
+      !input.confirmationLinkLabel.trim()
+    ) {
+      hackathon.set("confirmationLinkLabel", undefined);
+    } else {
+      hackathon.confirmationLinkLabel = input.confirmationLinkLabel.trim();
+    }
+  }
   if (input.postRegistrationMessage !== undefined) {
     if (
       input.postRegistrationMessage === null ||
@@ -480,5 +507,5 @@ export async function updateHackathon(
     requestId: meta.requestId,
   });
 
-  return toHackathonDto(hackathon);
+  return toHackathonDto(hackathon, true);
 }

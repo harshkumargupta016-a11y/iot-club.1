@@ -30,7 +30,7 @@ export const slugParamSchema = z
       .toLowerCase()
       .regex(
         /^[a-z0-9-]+$/,
-        "Slug must contain lowercase letters, numbers, and hyphens",
+        "Page link must contain only lowercase letters, numbers, and hyphens",
       )
       .min(3)
       .max(120),
@@ -62,6 +62,45 @@ export const httpsUrlSchema = z
   .refine((val) => val.startsWith("https://"), {
     error: "URL must use https://",
   });
+
+export const httpOrHttpsUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "Confirmation link must be 500 characters or fewer")
+  .pipe(z.url("Enter a valid http:// or https:// URL"))
+  .refine((val) => val.startsWith("http://") || val.startsWith("https://"), {
+    error: "URL must start with http:// or https://",
+  });
+
+export const optionalConfirmationLinkCreateSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v === "" ? undefined : v))
+  .pipe(httpOrHttpsUrlSchema.optional());
+
+export const optionalConfirmationLinkUpdateSchema = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((v) => (v === "" ? null : v))
+  .pipe(httpOrHttpsUrlSchema.nullable().optional());
+
+export const optionalConfirmationLinkLabelCreateSchema = z
+  .string()
+  .trim()
+  .max(60, "Button label must be 60 characters or fewer")
+  .optional()
+  .transform((v) => (v === "" ? undefined : v));
+
+export const optionalConfirmationLinkLabelUpdateSchema = z
+  .string()
+  .trim()
+  .max(60, "Button label must be 60 characters or fewer")
+  .nullable()
+  .optional()
+  .transform((v) => (v === "" ? null : v));
 
 export const isoDateSchema = z.coerce.date();
 

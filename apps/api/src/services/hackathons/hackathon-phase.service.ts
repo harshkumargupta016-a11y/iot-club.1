@@ -21,7 +21,8 @@ import { cleanContactInfo } from "../../lib/domain-helpers.js";
 import { conflict, forbidden, notFound } from "../../lib/errors.js";
 import { recordAuditLog } from "../audit.service.js";
 import type { RequestMeta } from "../auth.service.js";
-import { emailService, escapeHtml } from "../email.service.js";
+import { emailService } from "../email.service.js";
+import { renderPastelEmailHtml } from "../../utils/emailLayout.js";
 
 const VALID_HACKATHON_TRANSITIONS: Record<HackathonStatus, HackathonStatus[]> =
   {
@@ -58,7 +59,10 @@ function safeIsoString(value: Date | undefined, fallback: Date): string {
   return new Date(0).toISOString();
 }
 
-export function toHackathonDto(doc: IHackathon): HackathonDto {
+export function toHackathonDto(
+  doc: IHackathon,
+  includeGatedDetails = false,
+): HackathonDto {
   const contactInfo = cleanContactInfo(doc.contactInfo);
   const trackDescriptions = serializeTrackDescriptions(doc.trackDescriptions);
   return {
@@ -141,6 +145,12 @@ export function toHackathonDto(doc: IHackathon): HackathonDto {
       : {}),
     ...(doc.rulesUrl ? { rulesUrl: doc.rulesUrl } : {}),
     ...(contactInfo ? { contactInfo } : {}),
+    ...(includeGatedDetails && doc.confirmationLink
+      ? { confirmationLink: doc.confirmationLink }
+      : {}),
+    ...(includeGatedDetails && doc.confirmationLinkLabel
+      ? { confirmationLinkLabel: doc.confirmationLinkLabel }
+      : {}),
     ...(doc.postRegistrationMessage
       ? { postRegistrationMessage: doc.postRegistrationMessage }
       : {}),
@@ -552,9 +562,7 @@ export async function transitionHackathonStatus(
           .lean();
 
         const env = getEnv();
-        const resultsUrl = `${env.APP_BASE_URL}/hackathons/${hackathon._id.toString()}`;
-        const safeTitle = escapeHtml(hackathon.title);
-        const safeUrl = escapeHtml(resultsUrl);
+        const resultsUrl = `${env.APP_BASE_URL}/events/${encodeURIComponent(hackathon.slug)}`;
 
         for (const lead of leads) {
           try {
@@ -564,7 +572,22 @@ export async function transitionHackathonStatus(
               requestId: meta.requestId,
               subject: `IoT Club - Hackathon Results Published: ${hackathon.title}`,
               text: `Hi ${lead.fullName},\n\nResults for ${hackathon.title} have been published.\n\nView the final standings here: ${resultsUrl}`,
-              html: `<p>Hi ${escapeHtml(lead.fullName)},</p><p>Results for <strong>${safeTitle}</strong> have been published.</p><p><a href="${safeUrl}">View hackathon results</a></p>`,
+              html: renderPastelEmailHtml({
+                pillLabel: "Results Live",
+                pillTone: "general",
+                eyebrow: "Hackathon Update",
+                heading: `Results published for ${hackathon.title}`,
+                greeting: `Hi ${lead.fullName},`,
+                paragraphs: [
+                  `The final standings for ${hackathon.title} are now live. Thank you and your team for building with us.`,
+                ],
+                cta: {
+                  label: "View Final Standings",
+                  href: resultsUrl,
+                  variant: "primary",
+                  showRawUrl: true,
+                },
+              }),
             });
           } catch (err) {
             getLogger().error(
@@ -591,5 +614,5 @@ export async function transitionHackathonStatus(
     }
   }
 
-  return toHackathonDto(updated);
+  return toHackathonDto(updated, true);
 }

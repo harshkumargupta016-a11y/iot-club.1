@@ -228,14 +228,14 @@ export function HackathonMyTeamCard({
             isPortal ? "border-2 border-dark bg-surface px-3 py-2" : ""
           }`}
         >
-          <span className="font-bold">UPI Reference Number:</span>
+          <span className="font-bold">UPI Transaction ID:</span>
           <span>{team.utrNumber}</span>
           <CopyButton
             value={team.utrNumber}
-            label="Copy UPI Reference Number"
+            label="Copy UPI Transaction ID"
             className={isPortal ? "rounded-none border-2 border-dark" : ""}
             onCopied={() => {
-              showSuccessToast("UPI Reference Number copied.");
+              showSuccessToast("UPI Transaction ID copied.");
             }}
           />
         </div>

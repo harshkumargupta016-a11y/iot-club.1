@@ -306,7 +306,7 @@ export const DEFAULT_HOME_PAGE_CONFIG: Omit<HomePageConfigDto, "updatedAt"> = {
     subtitle: "Membership Application",
     headline: "Apply to Join",
     description:
-      "Submit your application with your track preference. Once reviewed and approved by a club admin, your email is whitelisted so you can create your member account.",
+      "Fill out the form below to apply. Once our team approves your application, you can create your member account using the same email.",
     interestCategories: [
       {
         name: "Creative & Design",

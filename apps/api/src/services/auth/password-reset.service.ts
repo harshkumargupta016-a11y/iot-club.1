@@ -10,7 +10,8 @@ import {
   verifyPassword,
 } from "../../lib/crypto.js";
 import { getLogger } from "../../config/logger.js";
-import { emailService, escapeHtml } from "../../services/email.service.js";
+import { emailService } from "../../services/email.service.js";
+import { renderPastelEmailHtml } from "../../utils/emailLayout.js";
 import { unauthorized } from "../../lib/errors.js";
 import { recordAuditLog } from "../audit.service.js";
 import type { RequestMeta } from "./auth-shared.js";
@@ -42,14 +43,31 @@ export async function requestPasswordReset(
       to: user.email,
       toName: user.fullName,
       requestId: meta.requestId,
-      subject: "IoT Club Platform - Password Reset",
+      subject: "IoT Club - Password Reset",
       text: `Hi ${user.fullName},\n\nReset your password using this link (expires in 1 hour): ${resetUrl}`,
-      html: `<p>Hi ${escapeHtml(user.fullName)},</p><p>Reset your password using the link below (expires in 1 hour):</p><p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>`,
+      html: renderPastelEmailHtml({
+        pillLabel: "Security",
+        pillTone: "info",
+        eyebrow: "Account Recovery",
+        heading: "Reset your password",
+        greeting: `Hi ${user.fullName},`,
+        paragraphs: [
+          "We received a request to reset your IoT Club account password. Use the button below to choose a new password. This link expires in 1 hour.",
+        ],
+        cta: {
+          label: "Reset Password",
+          href: resetUrl,
+          variant: "primary",
+          showRawUrl: true,
+        },
+        footerNote:
+          "If you didn't request a password reset, you can safely ignore this email.",
+      }),
     });
   } catch (err) {
     getLogger().error(
       { err, requestId: meta.requestId, userId: user._id.toString() },
-      "Password reset token created, but failed to deliver reset email",
+      "We couldn't send the password reset email right now. Please try again.",
     );
   }
 }
@@ -74,7 +92,7 @@ export async function resetPasswordWithToken(
     );
 
     if (!resetDoc) {
-      throw unauthorized("Invalid or expired password reset token");
+      throw unauthorized("This password reset link is invalid or has expired.");
     }
 
     const user = await UserModel.findByIdAndUpdate(

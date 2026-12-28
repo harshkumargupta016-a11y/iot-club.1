@@ -62,6 +62,8 @@ export function CreateEventModal({ open, onClose }: CreateEventModalProps) {
 			upiId: null,
 			bankingName: null,
 			paymentInstructions: null,
+			confirmationLink: undefined,
+			confirmationLinkLabel: undefined,
 			certificateAvailable: false,
 			tracks: [],
 		},
@@ -139,6 +141,8 @@ export function CreateEventModal({ open, onClose }: CreateEventModalProps) {
 							upiId: null,
 							bankingName: null,
 							paymentInstructions: null,
+							confirmationLink: undefined,
+							confirmationLinkLabel: undefined,
 						}),
 				...buildExtendedCreatePayload(
 					extendedState,
@@ -285,7 +289,7 @@ export function CreateEventModal({ open, onClose }: CreateEventModalProps) {
 						})}
 					/>
 					<Input
-						label="URL Slug"
+						label="Page Link"
 						placeholder="auto-generated-from-title"
 						hint={`Public URL: /events/${slugHint}`}
 						error={form.formState.errors.slug?.message}

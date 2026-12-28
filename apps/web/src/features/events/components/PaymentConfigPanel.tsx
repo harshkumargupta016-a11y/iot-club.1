@@ -17,6 +17,8 @@ export interface PaymentConfigFormValue {
 	upiId: string;
 	bankingName: string;
 	paymentInstructions: string;
+	confirmationLink?: string;
+	confirmationLinkLabel?: string;
 }
 
 export interface PaymentQrUpdatedEntity {
@@ -35,7 +37,12 @@ interface PaymentConfigPanelProps {
 	onQrUpdated?: (updated: PaymentQrUpdatedEntity) => void;
 	errors?: Partial<
 		Record<
-			"feeAmount" | "upiId" | "bankingName" | "paymentInstructions",
+			| "feeAmount"
+			| "upiId"
+			| "bankingName"
+			| "paymentInstructions"
+			| "confirmationLink"
+			| "confirmationLinkLabel",
 			string
 		>
 	>;
@@ -234,6 +241,35 @@ export function PaymentConfigPanel({
 							onChange({ ...value, paymentInstructions: e.target.value });
 						}}
 					/>
+
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+						<Input
+							label="Post-Payment Confirmation Link"
+							type="url"
+							placeholder="https://chat.whatsapp.com/..."
+							maxLength={500}
+							hint="Sent automatically in the confirmation email after payment is verified. Never shown publicly."
+							value={value.confirmationLink ?? ""}
+							error={errors?.confirmationLink}
+							onChange={(e) => {
+								onChange({ ...value, confirmationLink: e.target.value });
+							}}
+						/>
+						<Input
+							label="Confirmation Link Button Label (Optional)"
+							type="text"
+							placeholder="Join WhatsApp Group"
+							maxLength={60}
+							value={value.confirmationLinkLabel ?? ""}
+							error={errors?.confirmationLinkLabel}
+							onChange={(e) => {
+								onChange({
+									...value,
+									confirmationLinkLabel: e.target.value,
+								});
+							}}
+						/>
+					</div>
 
 					<div className="space-y-3 rounded-md border border-line bg-surface p-3">
 						<div className="flex flex-wrap items-center justify-between gap-2">

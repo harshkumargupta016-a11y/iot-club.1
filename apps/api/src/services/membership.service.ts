@@ -20,7 +20,8 @@ import {
   WhitelistedEmailModel,
   type IWhitelistedEmail,
 } from "../db/models/whitelisted-email.model.js";
-import { emailService, escapeHtml } from "../services/email.service.js";
+import { emailService } from "../services/email.service.js";
+import { renderPastelEmailHtml } from "../utils/emailLayout.js";
 import { signMembershipInviteToken } from "../lib/crypto.js";
 import { conflict, forbidden, notFound } from "../lib/errors.js";
 import { recordAuditLog } from "./audit.service.js";
@@ -306,7 +307,29 @@ export async function reviewMembershipApplication(
         requestId: meta.requestId,
         subject: "IoT Club - Membership Application Approved",
         text: `Hi ${reviewed.fullName},\n\nYour IoT Club membership application has been approved. You're ready to create your member account.\n\nComplete your account setup here: ${registerUrl}`,
-        html: `<p>Hi ${escapeHtml(reviewed.fullName)},</p><p>Your IoT Club membership application has been approved. You're ready to create your member account.</p><p><a href="${escapeHtml(registerUrl)}">Create your member account</a></p>`,
+        html: renderPastelEmailHtml({
+          pillLabel: "Approved",
+          pillTone: "confirmed",
+          eyebrow: "Club Membership",
+          heading: "Welcome to the IoT Club",
+          greeting: `Hi ${reviewed.fullName},`,
+          paragraphs: [
+            "Your membership application has been approved. Use the button below to create your member account with this email address.",
+          ],
+          details: [
+            { label: "Email", value: reviewed.email, mono: true },
+            { label: "Track", value: reviewed.interestCategory },
+            { label: "Focus Area", value: reviewed.interestSubCategory },
+          ],
+          cta: {
+            label: "Create Member Account",
+            href: registerUrl,
+            variant: "primary",
+            showRawUrl: true,
+          },
+          footerNote:
+            "Need help setting up your account? Reply to this email and our team will assist you.",
+        }),
       });
     } catch (err) {
       getLogger().error(

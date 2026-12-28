@@ -38,11 +38,12 @@ const FILTER_OPTIONS: Array<{ value: FilterStatus; label: string }> = [
 
 export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
   feeAmount,
+  hasConfirmationLink,
   roster,
   serverQueue,
   rosterLoading,
   actionPending,
-  searchLabel = "Search UPI Reference Number / Attendee",
+  searchLabel = "Search UPI Transaction ID / Attendee",
   searchPlaceholder = "12-digit UPI ref, name, or email...",
   emailLabel = "Copy attendee email",
   onExportCsv,
@@ -54,6 +55,7 @@ export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
   onPreviewScreenshot,
 }: {
   feeAmount?: number | undefined;
+  hasConfirmationLink?: boolean | undefined;
   roster?: T[] | undefined;
   serverQueue?: {
     items: T[];
@@ -194,6 +196,13 @@ export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
                 {feeAmount != null ? `₹${feeAmount}` : "Paid"}
               </span>
             </p>
+            {hasConfirmationLink !== undefined ? (
+              <p className="mt-1 text-xs text-ink-secondary">
+                {hasConfirmationLink
+                  ? "Confirmation link configured — will be emailed on verification."
+                  : "No confirmation link set for this event."}
+              </p>
+            ) : null}
           </div>
           {onExportCsv ? (
             <Button
@@ -256,7 +265,7 @@ export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
       ) : !hasAnyItems ? (
         <EmptyState
           title="No payment submissions yet"
-          description="Submitted UPI Reference Numbers and payment screenshots will appear here once participants register."
+          description="Submitted UPI Transaction IDs and payment screenshots will appear here once participants register."
         />
       ) : paged.length === 0 ? (
         <EmptyState
@@ -307,12 +316,12 @@ export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
                     ) : null}
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <span className="font-mono text-xs text-ink-primary tabular-nums">
-                        UPI Reference Number: {reg.utrNumber ?? "N/A"}
+                        UPI Transaction ID: {reg.utrNumber ?? "N/A"}
                       </span>
                       {reg.utrNumber ? (
                         <CopyButton
                           value={reg.utrNumber}
-                          label="Copy UPI Reference Number"
+                          label="Copy UPI Transaction ID"
                         />
                       ) : null}
                       {isDupUtr ? (
@@ -322,7 +331,7 @@ export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
                               className="h-3 w-3"
                               aria-hidden="true"
                             />
-                            Duplicate UPI Reference Number
+                            Duplicate UPI Transaction ID
                           </span>
                         </StatusBadge>
                       ) : null}

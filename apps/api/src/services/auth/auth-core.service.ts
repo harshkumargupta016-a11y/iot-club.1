@@ -53,10 +53,14 @@ export async function getMembershipInviteDetails(
   ]);
 
   if (!whitelistEntry) {
-    throw forbidden("Your email isn't approved for account setup yet.");
+    throw forbidden(
+      "This email hasn't been approved yet. Apply to join first, or wait for your approval email.",
+    );
   }
   if (existingUser) {
-    throw conflict("An account with this email is already registered");
+    throw conflict(
+      "An account with this email already exists. Try signing in instead.",
+    );
   }
   if (!app || app.status !== "approved" || app.email !== payload.email) {
     throw notFound("Approved membership application not found");
@@ -90,7 +94,9 @@ export async function registerUser(
 ): Promise<AuthTokenBundle> {
   const existingEmail = await UserModel.findOne({ email: input.email }).lean();
   if (existingEmail) {
-    throw conflict("An account with this email already exists");
+    throw conflict(
+      "An account with this email already exists. Try signing in instead.",
+    );
   }
 
   const approvedApp = await MembershipApplicationModel.findOne({
@@ -114,7 +120,9 @@ export async function registerUser(
     enrollmentNumber: rawEnrollment,
   }).lean();
   if (existingEnroll) {
-    throw conflict("An account with this enrollment number already exists");
+    throw conflict(
+      "An account with this enrollment number already exists. Try signing in instead.",
+    );
   }
 
   const passwordHash = await hashPassword(input.password);
@@ -130,7 +138,7 @@ export async function registerUser(
     }).session(session);
     if (!whitelistEntry) {
       throw forbidden(
-        "Your email isn't approved for registration yet. Submit a membership application and wait for admin approval.",
+        "This email hasn't been approved yet. Apply to join first, or wait for your approval email.",
       );
     }
 
@@ -270,12 +278,12 @@ export async function loginUser(
     } catch {
       // Constant-time equalization against account enumeration
     }
-    throw unauthorized("Invalid email or password");
+    throw unauthorized("Incorrect email or password.");
   }
 
   const valid = await verifyPassword(user.passwordHash, input.password);
   if (!valid || user.status !== "active") {
-    throw unauthorized("Invalid email or password");
+    throw unauthorized("Incorrect email or password.");
   }
 
   const expiresAt = getRefreshExpiryDate();

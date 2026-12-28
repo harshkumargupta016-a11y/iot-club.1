@@ -137,8 +137,8 @@ describe("Event Payments & Slug Page UI", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByText("UPI Reference Number: UTR111222333")).toHaveLength(2);
-    expect(screen.getAllByText("Duplicate UPI Reference Number")).toHaveLength(2);
+    expect(screen.getAllByText("UPI Transaction ID: UTR111222333")).toHaveLength(2);
+    expect(screen.getAllByText("Duplicate UPI Transaction ID")).toHaveLength(2);
     expect(screen.getByText("pending verification")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^confirm$/i }));
@@ -275,7 +275,7 @@ describe("Event Payments & Slug Page UI", () => {
       screen.getByRole("link", { name: /pay via upi app/i }),
     ).toHaveAttribute("href", expect.stringContaining("upi://pay?"));
     expect(
-      screen.getByLabelText(/upi reference number/i),
+      screen.getByLabelText(/upi transaction id/i),
     ).toBeInTheDocument();
 
     // Check PublicEventsPage links to /events/:slug
@@ -355,7 +355,7 @@ describe("Event Payments & Slug Page UI", () => {
     );
 
     expect(
-      screen.getByLabelText(/upi reference number/i),
+      screen.getByLabelText(/upi transaction id/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/upload payment screenshot \*/i),
@@ -544,7 +544,7 @@ describe("Event Payments & Slug Page UI", () => {
     });
 
     expect(screen.getByText("pending verification")).toBeInTheDocument();
-    expect(screen.getByText(/UPI Reference Number: UTR99887766/)).toBeInTheDocument();
+    expect(screen.getByText(/UPI Transaction ID: UTR99887766/)).toBeInTheDocument();
     expect(screen.queryByText(/^confirmed$/i)).not.toBeInTheDocument();
 
     expect(screen.getByText("payment rejected")).toBeInTheDocument();
@@ -636,7 +636,7 @@ describe("Event Payments & Slug Page UI", () => {
       ).toBeInTheDocument();
     });
 
-    const utrInput = screen.getByLabelText(/upi reference number/i);
+    const utrInput = screen.getByLabelText(/upi transaction id/i);
     await user.type(utrInput, "12345");
     const ackCheckbox = screen.getByRole("checkbox", {
       name: /non-refundable/i,

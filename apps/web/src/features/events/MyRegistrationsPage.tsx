@@ -85,7 +85,7 @@ export function MyRegistrationsPage() {
                 ) : null}
                 {reg.utrNumber ? (
                   <p className="font-mono text-xs text-ink-secondary tabular-nums">
-                    UPI Reference Number: {reg.utrNumber}
+                    UPI Transaction ID: {reg.utrNumber}
                   </p>
                 ) : null}
                 {reg.paymentStatus === "rejected" && reg.rejectionReason ? (

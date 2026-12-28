@@ -74,8 +74,8 @@ export function EventParticipationPaymentFields({
 				</div>
 			) : null}
 			<Input
-				label="UPI Reference Number *"
-				placeholder="Enter 12-digit UPI Reference Number"
+				label="UPI Transaction ID *"
+				placeholder="Enter 12-digit UPI Transaction ID"
 				maxLength={12}
 				className="font-mono tabular-nums"
 				error={form.formState.errors.utrNumber?.message}

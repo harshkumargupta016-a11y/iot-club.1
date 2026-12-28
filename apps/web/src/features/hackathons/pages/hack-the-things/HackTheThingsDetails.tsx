@@ -153,8 +153,8 @@ export function HackTheThingsDetails({
 
             {faqs.length === 0 ? (
               <p className="htt-card__muted text-sm">
-                No FAQs have been published yet. Reach out to the organizing
-                team if you have questions before registering.
+                No FAQs added yet. Reach out to the organizers if you have any
+                questions.
               </p>
             ) : (
               <div className="htt-faq__list">

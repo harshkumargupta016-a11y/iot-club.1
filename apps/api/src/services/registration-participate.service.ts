@@ -55,7 +55,7 @@ export async function participateInEvent(
 }> {
   if (actor?.role === "admin" || actor?.role === "core") {
     throw forbidden(
-      "Admin and core staff cannot register as event attendees",
+      "Club organizers can't register as participants for this event.",
     );
   }
   let uploadedScreenshot: UploadedMediaAsset | undefined;

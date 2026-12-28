@@ -387,7 +387,7 @@ describe("Event Payments, Verification Workflow & Slug Lookup", () => {
     expect(holdData.paymentStatus).toBe("flagged_hold");
     expect(holdData.adminNote).toBe("Checking bank statement");
     expect(capturedBrevo).toHaveLength(1);
-    expect(capturedBrevo[0]?.payload.subject).toContain("On Hold");
+    expect(capturedBrevo[0]?.payload.subject).toContain("Under Review");
 
     // Reject with rejectionReason -> 200, sends 1 rejected email with reason
     const rejectRes = await request(ctx.app)

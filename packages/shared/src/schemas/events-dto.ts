@@ -54,6 +54,8 @@ export interface EventDto {
   rulesUrl?: string;
   contactInfo?: EventContactInfoDto;
   communityGroupUrl?: string;
+  confirmationLink?: string;
+  confirmationLinkLabel?: string;
   postRegistrationMessage?: string;
   agenda?: EventAgendaItemDto[];
   faqs?: EventFaqItemDto[];

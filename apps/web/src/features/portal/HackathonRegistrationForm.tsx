@@ -512,7 +512,7 @@ export function HackathonRegistrationForm({
                 </p>
               ) : (
                 <p>
-                  One 12-digit UPI Reference Number and payment screenshot
+                  One 12-digit UPI Transaction ID and payment screenshot
                   covers the entire team.
                 </p>
               )}
@@ -521,8 +521,8 @@ export function HackathonRegistrationForm({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
-              label="UPI Reference Number *"
-              placeholder="12-digit UPI Reference Number"
+              label="UPI Transaction ID *"
+              placeholder="12-digit UPI Transaction ID"
               inputMode="numeric"
               maxLength={12}
               value={utrNumber}

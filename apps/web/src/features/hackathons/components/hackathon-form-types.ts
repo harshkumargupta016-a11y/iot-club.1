@@ -33,6 +33,8 @@ export interface HackathonFormPayload {
   upiId?: string | null;
   bankingName?: string | null;
   paymentInstructions?: string | null;
+  confirmationLink?: string | null;
+  confirmationLinkLabel?: string | null;
   tracks: string[];
   trackDescriptions?: Record<string, string> | null;
   schedule: HackathonScheduleSlotDto[];

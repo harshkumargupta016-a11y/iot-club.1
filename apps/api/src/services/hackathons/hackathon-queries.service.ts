@@ -40,7 +40,7 @@ export async function listHackathons(
     ? {}
     : { status: { $nin: ["draft", "cancelled", "archived"] } };
   const docs = await HackathonModel.find(filter).sort({ startsAt: -1 });
-  return docs.map(toHackathonDto);
+  return docs.map((d) => toHackathonDto(d, isStaff));
 }
 
 export async function getHackathonDetail(
@@ -116,8 +116,19 @@ export async function getHackathonDetail(
     evalsBySub.set(sid, arr);
   }
 
+  const canSeeGated =
+    isStaff ||
+    (actor
+      ? teamDtos.some(
+          (t) =>
+            t.paymentStatus === "confirmed" &&
+            (t.createdBy === actor.userId ||
+              t.members.some((m) => m.userId === actor.userId)),
+        )
+      : false);
+
   return {
-    hackathon: toHackathonDto(hackathon),
+    hackathon: toHackathonDto(hackathon, canSeeGated),
     teams: teamDtos,
     submissions: filteredSubmissions.map((s) => {
       const subEvals = evalsBySub.get(s._id.toString()) ?? [];
@@ -217,7 +228,7 @@ export async function uploadHackathonPaymentQr(
   if (previousPublicId && previousPublicId !== uploaded.publicId) {
     await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
   }
-  return toHackathonDto(updated);
+  return toHackathonDto(updated, true);
 }
 
 export async function removeHackathonPaymentQr(
@@ -256,7 +267,7 @@ export async function removeHackathonPaymentQr(
   if (previousPublicId) {
     await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
   }
-  return toHackathonDto(updated);
+  return toHackathonDto(updated, true);
 }
 
 export async function uploadHackathonBanner(
@@ -318,7 +329,7 @@ export async function uploadHackathonBanner(
   if (previousPublicId && previousPublicId !== uploaded.publicId) {
     await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
   }
-  return toHackathonDto(updated);
+  return toHackathonDto(updated, true);
 }
 
 export async function removeHackathonBanner(
@@ -361,7 +372,7 @@ export async function removeHackathonBanner(
   if (previousPublicId) {
     await safeDeleteCloudinaryAsset(previousPublicId, meta.requestId);
   }
-  return toHackathonDto(updated);
+  return toHackathonDto(updated, true);
 }
 
 export async function listMyHackathonTeams(

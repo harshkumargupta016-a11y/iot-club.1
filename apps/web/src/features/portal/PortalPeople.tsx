@@ -140,11 +140,10 @@ export function PortalPeople({
         {peopleSection.people.length === 0 ? (
           <div className="portal-empty-box portal-empty-box--dark">
             <p className="portal-empty-box__title">
-              No people profiles configured yet
+              Team profiles are coming soon.
             </p>
             <p className="portal-empty-box__desc">
-              Faculty advisors and student club leads configured by an admin
-              will appear here.
+              Faculty advisors and student leads will be listed here soon.
             </p>
             {isAdmin ? (
               <Link

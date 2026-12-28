@@ -72,7 +72,7 @@ export function requireAuth(
   void authenticateFromHeader(req)
     .then((context) => {
       if (!context) {
-        next(unauthorized("Invalid or expired authentication token"));
+        next(unauthorized("Your session expired. Please sign in again."));
         return;
       }
       setAuthContext(req, context);
@@ -136,7 +136,11 @@ export function requireSameOrigin(
   }
 
   if (!requestOrigin || !env.allowedCorsOrigins.includes(requestOrigin)) {
-    next(forbidden("CSRF origin verification failed"));
+    next(
+      forbidden(
+        "Your request couldn't be verified. Please refresh the page and try again.",
+      ),
+    );
     return;
   }
 

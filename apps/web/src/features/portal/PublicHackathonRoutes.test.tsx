@@ -330,7 +330,7 @@ describe("/events/:slug direct hackathon overview and /register guards", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows My Team card with UPI Reference Number and Edit Team link when user has an editable team", async () => {
+  it("shows My Team card with UPI Transaction ID and Edit Team link when user has an editable team", async () => {
     mockHackathonFetch(() =>
       jsonResponse({
         success: true,
@@ -526,7 +526,7 @@ describe("/events/:slug direct hackathon overview and /register guards", () => {
               success: false,
               error: {
                 code: "CONFLICT",
-                message: "This UPI Reference Number has already been submitted",
+                message: "This UPI Transaction ID has already been submitted",
                 requestId: "req-dup-upi",
                 details: [{ field: "utrNumber", message: "Duplicate reference" }],
               },
@@ -548,7 +548,7 @@ describe("/events/:slug direct hackathon overview and /register guards", () => {
     await user.type(await screen.findByLabelText(/team name/i), "Paid Squad");
     await user.type(screen.getByLabelText(/mobile|phone/i), "9876543210");
     await user.type(
-      screen.getByLabelText(/upi reference number/i),
+      screen.getByLabelText(/upi transaction id/i),
       "123456789012",
     );
     const fileInput = screen.getByLabelText(/upload screenshot/i);
@@ -570,7 +570,7 @@ describe("/events/:slug direct hackathon overview and /register guards", () => {
     const alerts = await screen.findAllByRole("alert");
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toHaveTextContent(
-      "This UPI Reference Number has already been submitted (utrNumber: Duplicate reference)",
+      "This UPI Transaction ID has already been submitted (utrNumber: Duplicate reference)",
     );
 
     // Retry uses PATCH on the already-created team instead of POST /teams again

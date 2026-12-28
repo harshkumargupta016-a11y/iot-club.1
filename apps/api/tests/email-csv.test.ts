@@ -436,7 +436,7 @@ describe("Brevo EmailService & Direct-Download CSV Exports", () => {
 		);
 		expect(capturedBrevo[2]?.payload.htmlContent).toContain("Lab 1 (in person)");
 		expect(capturedBrevo[2]?.payload.textContent).toContain(
-			"UPI Reference Number:",
+			"UPI Transaction ID:",
 		);
 		expect(capturedBrevo[2]?.payload.textContent).not.toMatch(/\bUTR\b/);
 		expect(capturedBrevo[2]?.payload.htmlContent).toMatch(

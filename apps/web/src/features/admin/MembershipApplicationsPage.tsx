@@ -155,11 +155,11 @@ export function MembershipApplicationsPage() {
 		<div className="space-y-6">
 			<div>
 				<h1 className="text-2xl font-semibold tracking-tight text-ink-primary">
-					Membership Applications &amp; Whitelist
+					Membership Applications &amp; Approved Emails
 				</h1>
 				<p className="mt-1 text-sm text-ink-secondary">
 					Review incoming club membership applications. Approving an application
-					whitelists the applicant&rsquo;s email so they can create an account.
+					approves the applicant&rsquo;s email so they can create an account.
 				</p>
 			</div>
 
@@ -318,7 +318,7 @@ export function MembershipApplicationsPage() {
 				<div className="space-y-4">
 					<Card>
 						<h2 className="mb-3 text-base font-semibold text-ink-primary">
-							Manually Whitelist Email
+							Add Approved Email
 						</h2>
 						<form
 							className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end"
@@ -444,7 +444,7 @@ export function MembershipApplicationsPage() {
 								<>
 									Approving <strong>{reviewTarget.fullName}</strong> will add{" "}
 									<code className="font-mono">{reviewTarget.email}</code> to the
-									registration whitelist and send them an invite link.
+									approved emails list and send them an invite link.
 								</>
 							) : (
 								<>

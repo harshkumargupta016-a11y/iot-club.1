@@ -159,7 +159,7 @@ export async function exportHackathonPaymentsCsv(
     "Leader Name",
     "Leader Email",
     "Member Count",
-    "UPI Reference Number",
+    "UPI Transaction ID",
     "Payment Status",
     "Rejection Reason",
     "Admin Note",
