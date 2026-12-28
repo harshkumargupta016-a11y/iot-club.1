@@ -45,7 +45,7 @@
 @layer base {
   html,
   body {
-    color-scheme: light dark;
+    color-scheme: dark;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans);
@@ -55,7 +55,7 @@
 
   html:has(.portal-page, .portal-public),
   html:has(.portal-page, .portal-public) body {
-    color-scheme: light;
+    color-scheme: dark;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
   }
@@ -84,30 +84,40 @@
 /* Keep the browser and nested panel scrollbars consistent across the app. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) var(--bg-subtle);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
 }
 
-*::-webkit-scrollbar-track {
-  background: var(--bg-subtle);
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
-*::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border: 2px solid var(--bg-subtle);
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
   border-radius: 999px;
+  border: 2px solid var(--scrollbar-track);
 }
 
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
 }
 
-*::-webkit-scrollbar-corner {
-  background: var(--bg-subtle);
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-active);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
 }
 
 .tabular-nums {

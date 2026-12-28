@@ -117,6 +117,12 @@
   --portal-about-badge-ai: #f2dec4;
   --portal-about-divider: rgba(31, 36, 46, 0.14);
 
+  /* Theme-Aware Custom Scrollbar Tokens (Default / Public Portal & Dark) */
+  --scrollbar-track: #0f131e;
+  --scrollbar-thumb: #333d56;
+  --scrollbar-thumb-hover: #4c5b80;
+  --scrollbar-thumb-active: #eed06b;
+
   /* Hack The Things Microsite Tokens */
   --htt-sky-top: #0f2167;
   --htt-sea-base: #1677e8;
@@ -289,10 +295,15 @@
   --color-info-bg: var(--dash-badge-category);
   --color-info-border: var(--dash-border);
   --color-info-text: var(--dash-badge-ink);
+  --scrollbar-track: #0f131e;
+  --scrollbar-thumb: #333d56;
+  --scrollbar-thumb-hover: #4c5b80;
+  --scrollbar-thumb-active: #eed06b;
   color-scheme: dark;
 }
 
-.dashboard-theme[data-theme="light"] {
+.dashboard-theme[data-theme="light"],
+html:has([data-theme="light"]) {
   --dash-bg-canvas: #f1ece3;
   --dash-bg-sidebar: #ece7de;
   --dash-bg-surface: #faf7f2;
@@ -321,5 +332,9 @@
   --dash-badge-ink: #1c1f26;
   --dash-scrim: rgba(12, 14, 20, 0.55);
   --dash-input-bg: var(--dash-bg-surface);
+  --scrollbar-track: #ece7de;
+  --scrollbar-thumb: #b6afa3;
+  --scrollbar-thumb-hover: #7d786f;
+  --scrollbar-thumb-active: #242730;
   color-scheme: light;
 }
