@@ -28,8 +28,16 @@
 
 .portal-events-group__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 327px));
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: 40px 44px;
+}
+
+@media (min-width: 768px) {
+  .portal-events-group__grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 327px));
+    justify-items: start;
+  }
 }
 
 /* ── Event Card (Responsive, no negative scale hacks) ────── */
