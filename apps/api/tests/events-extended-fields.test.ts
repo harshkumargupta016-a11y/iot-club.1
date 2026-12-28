@@ -488,8 +488,11 @@ describe("Extended Event / Workshop / Competition Fields", () => {
       .send({ action: "confirm" });
     expect(verifyRes.status).toBe(200);
 
-    expect(capturedBrevo).toHaveLength(1);
-    const html = capturedBrevo[0]?.payload.htmlContent ?? "";
+    expect(capturedBrevo).toHaveLength(2);
+    expect(capturedBrevo[0]?.payload.subject).toContain(
+      "Payment Verification Pending",
+    );
+    const html = capturedBrevo[1]?.payload.htmlContent ?? "";
     expect(html).toContain("Rohan &lt;Lead&gt;");
     expect(html).toContain("rohan@iotclub.test");
     expect(html).toContain("Join Discord &amp; bring your student ID!");

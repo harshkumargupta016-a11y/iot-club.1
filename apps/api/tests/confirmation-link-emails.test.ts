@@ -180,9 +180,12 @@ describe("Pastel Neo-Brutalist Emails & Post-Payment Confirmation Link", () => {
       .set("Authorization", `Bearer ${admin.accessToken}`)
       .send({ action: "confirm" });
     expect(verifyRes.status).toBe(200);
-    expect(capturedBrevo).toHaveLength(1);
+    expect(capturedBrevo).toHaveLength(2);
 
-    const emailPayload = capturedBrevo[0]?.payload;
+    const coreAlert = capturedBrevo[0]?.payload;
+    expect(coreAlert?.subject).toContain("Payment Verification Pending");
+
+    const emailPayload = capturedBrevo[1]?.payload;
     if (!emailPayload) {
       throw new Error("Expected confirmation email payload");
     }
@@ -205,7 +208,7 @@ describe("Pastel Neo-Brutalist Emails & Post-Payment Confirmation Link", () => {
       .set("Authorization", `Bearer ${admin.accessToken}`)
       .send({ action: "confirm" });
     expect(reVerifyRes.status).toBe(200);
-    expect(capturedBrevo).toHaveLength(1);
+    expect(capturedBrevo).toHaveLength(2);
   });
 
   it("prevents public leakage on hackathons, includes confirmationLink when set, and omits callout cleanly when unset", async () => {
@@ -311,9 +314,13 @@ describe("Pastel Neo-Brutalist Emails & Post-Payment Confirmation Link", () => {
       .set("Authorization", `Bearer ${admin.accessToken}`)
       .send({ action: "confirm" });
     expect(verifyRes.status).toBe(200);
-    expect(capturedBrevo).toHaveLength(1);
+    expect(capturedBrevo).toHaveLength(2);
 
-    const withLink = capturedBrevo[0]?.payload;
+    expect(capturedBrevo[0]?.payload.subject).toContain(
+      "Payment Verification Pending",
+    );
+
+    const withLink = capturedBrevo[1]?.payload;
     if (!withLink) {
       throw new Error("Expected hackathon confirmation email payload");
     }
@@ -336,9 +343,9 @@ describe("Pastel Neo-Brutalist Emails & Post-Payment Confirmation Link", () => {
       )
       .set("Authorization", `Bearer ${admin.accessToken}`);
     expect(resendRes.status).toBe(200);
-    expect(capturedBrevo).toHaveLength(2);
+    expect(capturedBrevo).toHaveLength(3);
 
-    const withoutLink = capturedBrevo[1]?.payload;
+    const withoutLink = capturedBrevo[2]?.payload;
     if (!withoutLink) {
       throw new Error("Expected resent hackathon confirmation email payload");
     }

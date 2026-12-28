@@ -33,6 +33,7 @@ import { recordAuditLog } from "../audit.service.js";
 import type { RequestMeta } from "../auth.service.js";
 import { syncDueHackathonPhases } from "./hackathon-crud.service.js";
 import { buildHackathonTeamDtos } from "./hackathon-team-dto.helper.js";
+import { notifyCoreTeamPaymentPending } from "../shared/core-payment-notification.service.js";
 
 const REGISTRATION_CLOSED_EDIT_ERROR =
   "Registration is closed. Team details can no longer be edited.";
@@ -814,6 +815,25 @@ export async function finalizeTeamRegistration(
       );
     }
     throw err;
+  }
+
+  if (hackathon.requiresPayment && team.paymentStatus === "pending_verification") {
+    const leader = await UserModel.findById(team.createdBy)
+      .select("fullName email")
+      .lean();
+    await notifyCoreTeamPaymentPending({
+      entityType: "hackathon",
+      entityId: hackathon._id.toString(),
+      recordId: team._id.toString(),
+      title: hackathon.title,
+      teamName: team.name,
+      track: team.track,
+      participantName: leader?.fullName ?? "Team Leader",
+      participantEmail: leader?.email ?? "",
+      utrNumber: team.utrNumber,
+      feeAmount: hackathon.feeAmount,
+      requestId: paymentInput?.requestId ?? "hackathon-finalize",
+    });
   }
 }
 

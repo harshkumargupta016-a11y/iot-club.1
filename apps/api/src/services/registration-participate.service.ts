@@ -28,6 +28,7 @@ import {
   cleanParticipationDetails,
   createEventRegistrationInTx,
 } from "./registration-core.service.js";
+import { notifyCoreTeamPaymentPending } from "./shared/core-payment-notification.service.js";
 
 export async function participateInEvent(
   actor: { userId: string; role: UserRole } | undefined,
@@ -83,6 +84,25 @@ export async function participateInEvent(
           uploadedScreenshot,
         ),
       );
+      if (registration.paymentStatus === "pending_verification") {
+        const [ev, usr] = await Promise.all([
+          EventModel.findById(eventId).select("title feeAmount").lean(),
+          UserModel.findById(actor.userId).select("fullName email").lean(),
+        ]);
+        if (ev && usr) {
+          await notifyCoreTeamPaymentPending({
+            entityType: "event",
+            entityId: eventId,
+            recordId: registration.id,
+            title: ev.title,
+            participantName: usr.fullName,
+            participantEmail: usr.email,
+            utrNumber: registration.utrNumber,
+            feeAmount: ev.feeAmount,
+            requestId: meta.requestId,
+          });
+        }
+      }
       return { registration, authBundle: null };
     } catch (err) {
       if (uploadedScreenshot) {
@@ -125,7 +145,7 @@ export async function participateInEvent(
   );
 
   try {
-    return await withTransaction(async (session) => {
+    const txResult = await withTransaction(async (session) => {
       const createdUsers = await UserModel.create(
         [
           {
@@ -166,6 +186,22 @@ export async function participateInEvent(
 
       return { registration, authBundle };
     });
+
+    if (txResult.registration.paymentStatus === "pending_verification") {
+      await notifyCoreTeamPaymentPending({
+        entityType: "event",
+        entityId: eventId,
+        recordId: txResult.registration.id,
+        title: eventDoc.title,
+        participantName: fullName,
+        participantEmail: email,
+        utrNumber: txResult.registration.utrNumber,
+        feeAmount: eventDoc.feeAmount,
+        requestId: meta.requestId,
+      });
+    }
+
+    return txResult;
   } catch (err) {
     if (uploadedScreenshot) {
       await safeDeleteCloudinaryAsset(

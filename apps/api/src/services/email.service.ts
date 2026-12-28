@@ -4,9 +4,15 @@ import { getLogger } from "../config/logger.js";
 const BREVO_SMTP_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 const BREVO_TIMEOUT_MS = 10_000;
 
+export interface EmailRecipient {
+  email: string;
+  name?: string;
+}
+
 export interface OutboundEmail {
   to: string;
   toName?: string;
+  bcc?: EmailRecipient[];
   subject: string;
   text: string;
   html: string;
@@ -19,6 +25,10 @@ export interface BrevoEmailPayload {
     email: string;
   };
   to: Array<{
+    email: string;
+    name: string;
+  }>;
+  bcc?: Array<{
     email: string;
     name: string;
   }>;
@@ -66,10 +76,25 @@ function buildBrevoPayload(input: {
   senderEmail: string;
   to: string;
   toName?: string;
+  bcc?: EmailRecipient[];
   subject: string;
   htmlContent: string;
   textContent: string;
 }): BrevoEmailPayload {
+  const cleanTo = input.to.trim().toLowerCase();
+  const seen = new Set<string>([cleanTo]);
+  const dedupedBcc: Array<{ email: string; name: string }> = [];
+
+  for (const entry of input.bcc ?? []) {
+    const email = entry.email.trim().toLowerCase();
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    dedupedBcc.push({
+      email,
+      name: entry.name?.trim() || email,
+    });
+  }
+
   return {
     sender: {
       name: input.senderName,
@@ -77,10 +102,11 @@ function buildBrevoPayload(input: {
     },
     to: [
       {
-        email: input.to,
-        name: input.toName?.trim() || input.to,
+        email: cleanTo,
+        name: input.toName?.trim() || cleanTo,
       },
     ],
+    ...(dedupedBcc.length > 0 ? { bcc: dedupedBcc } : {}),
     subject: input.subject,
     htmlContent: input.htmlContent,
     textContent: input.textContent,
@@ -98,6 +124,7 @@ export const emailService: EmailTransportAdapter = {
       senderEmail,
       to: payload.to,
       ...(payload.toName ? { toName: payload.toName } : {}),
+      ...(payload.bcc && payload.bcc.length > 0 ? { bcc: payload.bcc } : {}),
       subject: payload.subject,
       htmlContent: payload.html,
       textContent: payload.text,
