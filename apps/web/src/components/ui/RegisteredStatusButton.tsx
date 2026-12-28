@@ -1,5 +1,6 @@
 import { AlertCircle, Check, Clock, Flag } from "lucide-react";
 import type { PaymentStatus } from "@iot-club/shared";
+import { getPaymentStatusDisplay } from "../../utils/paymentStatus";
 
 /**
  * Disabled status button rendered when the current user is already registered
@@ -21,50 +22,37 @@ export function RegisteredStatusButton({
       ? "min-h-11 sm:min-h-9 px-3 py-1.5 text-sm"
       : "min-h-11 px-4 py-2 text-sm";
 
-  if (
-    requiresPayment &&
-    (paymentStatus === "pending_verification" ||
-      paymentStatus === "awaiting_screenshot")
-  ) {
-    return (
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        className={`inline-flex cursor-default items-center justify-center gap-1.5 rounded-md border border-info-border bg-info-bg font-medium text-info-text ${sizeClasses} ${className}`.trim()}
-      >
-        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>Pending Verification</span>
-      </button>
-    );
-  }
+  if (requiresPayment && paymentStatus && paymentStatus !== "not_required") {
+    const display = getPaymentStatusDisplay(paymentStatus);
 
-  if (requiresPayment && paymentStatus === "rejected") {
-    return (
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        className={`inline-flex cursor-default items-center justify-center gap-1.5 rounded-md border border-danger-border bg-danger-bg font-medium text-danger-text ${sizeClasses} ${className}`.trim()}
-      >
-        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>Action Required</span>
-      </button>
-    );
-  }
+    if (paymentStatus === "rejected") {
+      return (
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          className={`inline-flex cursor-default items-center justify-center gap-1.5 rounded-md border border-danger-border bg-danger-bg font-medium text-danger-text ${sizeClasses} ${className}`.trim()}
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{display.label}</span>
+        </button>
+      );
+    }
 
-  if (requiresPayment && paymentStatus === "flagged_hold") {
-    return (
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        className={`inline-flex cursor-default items-center justify-center gap-1.5 rounded-md border border-warning-border bg-warning-bg font-medium text-warning-text ${sizeClasses} ${className}`.trim()}
-      >
-        <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>On Hold</span>
-      </button>
-    );
+    if (paymentStatus !== "confirmed") {
+      const Icon = paymentStatus === "flagged_hold" ? Flag : Clock;
+      return (
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          className={`inline-flex cursor-default items-center justify-center gap-1.5 rounded-md border border-warning-border bg-warning-bg font-medium text-warning-text ${sizeClasses} ${className}`.trim()}
+        >
+          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{display.label}</span>
+        </button>
+      );
+    }
   }
 
   return (

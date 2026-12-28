@@ -139,7 +139,9 @@ describe("Event Payments & Slug Page UI", () => {
 
     expect(screen.getAllByText("UPI Transaction ID: UTR111222333")).toHaveLength(2);
     expect(screen.getAllByText("Duplicate UPI Transaction ID")).toHaveLength(2);
-    expect(screen.getByText("pending verification")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("Payment Verification Pending").length,
+    ).toBeGreaterThanOrEqual(2);
 
     await user.click(screen.getByRole("button", { name: /^confirm$/i }));
     expect(onConfirm).toHaveBeenCalledWith("65c111111111111111111111");
@@ -543,11 +545,13 @@ describe("Event Payments & Slug Page UI", () => {
       expect(screen.getByText("Paid PCB Workshop")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("pending verification")).toBeInTheDocument();
+    expect(
+      screen.getByText("Payment Verification Pending"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/UPI Transaction ID: UTR99887766/)).toBeInTheDocument();
     expect(screen.queryByText(/^confirmed$/i)).not.toBeInTheDocument();
 
-    expect(screen.getByText("payment rejected")).toBeInTheDocument();
+    expect(screen.getByText("Payment Rejected")).toBeInTheDocument();
     expect(
       screen.getByText(/Rejection reason: UTR does not match bank statement/),
     ).toBeInTheDocument();

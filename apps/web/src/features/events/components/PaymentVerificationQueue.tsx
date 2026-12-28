@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { PaymentStatus } from "@iot-club/shared";
 import { formatDateTime } from "../../../lib/format-date";
-import { statusTone } from "../../../lib/status-tone";
+import { getPaymentStatusDisplay } from "../../../utils/paymentStatus";
 import { CopyButton } from "../../../components/ui/CopyButton";
 import {
   Button,
@@ -29,11 +29,11 @@ type FilterStatus = "all" | Exclude<PaymentStatus, "not_required">;
 
 const FILTER_OPTIONS: Array<{ value: FilterStatus; label: string }> = [
   { value: "all", label: "All" },
-  { value: "pending_verification", label: "Pending Verification" },
-  { value: "awaiting_screenshot", label: "Awaiting Screenshot" },
+  { value: "pending_verification", label: "Payment Verification Pending" },
+  { value: "awaiting_screenshot", label: "Payment Required" },
   { value: "confirmed", label: "Confirmed" },
-  { value: "rejected", label: "Rejected" },
-  { value: "flagged_hold", label: "Flagged / Hold" },
+  { value: "rejected", label: "Payment Rejected" },
+  { value: "flagged_hold", label: "Payment Under Review" },
 ];
 
 export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
@@ -294,11 +294,20 @@ export function PaymentVerificationQueue<T extends PaymentVerificationRow>({
                       <span className="font-medium text-ink-primary">
                         {reg.displayName ?? reg.user?.fullName ?? reg.userId ?? reg.id}
                       </span>
-                      <StatusBadge
-                        tone={statusTone(reg.paymentStatus ?? "pending_verification")}
-                      >
-                        {(reg.paymentStatus ?? "pending_verification").replace(/_/g, " ")}
-                      </StatusBadge>
+                      {(() => {
+                        const display = getPaymentStatusDisplay(
+                          reg.paymentStatus ?? "pending_verification",
+                          {
+                            utrNumber: reg.utrNumber,
+                            paymentScreenshotUrl: reg.paymentScreenshotUrl,
+                          },
+                        );
+                        return (
+                          <StatusBadge tone={display.tone}>
+                            {display.label}
+                          </StatusBadge>
+                        );
+                      })()}
                     </div>
                     {reg.secondaryLabel ? (
                       <p className="text-xs text-ink-secondary">

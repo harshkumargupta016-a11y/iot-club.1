@@ -16,6 +16,7 @@ import { formatStatusLabel, statusTone } from "../../../lib/status-tone";
 import { EventBannerMedia } from "../../../components/media/MediaPlaceholders";
 import { RegisteredStatusButton } from "../../../components/ui/RegisteredStatusButton";
 import { Button, Card, StatusBadge } from "../../../components/ui/Primitives";
+import { getPaymentStatusDisplay } from "../../../utils/paymentStatus";
 import { EventExtendedDetailsSections } from "./EventExtendedDetailsSections";
 
 interface EventDetailMetadataCardProps {
@@ -100,13 +101,21 @@ export function EventDetailMetadataCard({
                 />
                 {event.requiresPayment &&
                 activeRegistration.paymentStatus !== "not_required" ? (
-                  <StatusBadge
-                    tone={statusTone(activeRegistration.paymentStatus)}
-                  >
-                    {activeRegistration.paymentStatus === "pending_verification"
-                      ? "pending payment verification"
-                      : activeRegistration.paymentStatus.replace(/_/g, " ")}
-                  </StatusBadge>
+                  (() => {
+                    const display = getPaymentStatusDisplay(
+                      activeRegistration.paymentStatus,
+                      {
+                        utrNumber: activeRegistration.utrNumber,
+                        paymentScreenshotUrl:
+                          activeRegistration.paymentScreenshotUrl,
+                      },
+                    );
+                    return (
+                      <StatusBadge tone={display.tone}>
+                        {display.label}
+                      </StatusBadge>
+                    );
+                  })()
                 ) : (
                   <StatusBadge tone={statusTone(activeRegistration.status)}>
                     {activeRegistration.status.replace(/_/g, " ")}
@@ -183,12 +192,31 @@ export function EventDetailMetadataCard({
             <span className="font-semibold text-ink-primary">
               Payment Verification
             </span>
-            <StatusBadge tone={statusTone(activeRegistration.paymentStatus)}>
-              {activeRegistration.paymentStatus === "pending_verification"
-                ? "pending payment verification"
-                : activeRegistration.paymentStatus.replace(/_/g, " ")}
-            </StatusBadge>
+            {(() => {
+              const display = getPaymentStatusDisplay(
+                activeRegistration.paymentStatus,
+                {
+                  utrNumber: activeRegistration.utrNumber,
+                  paymentScreenshotUrl:
+                    activeRegistration.paymentScreenshotUrl,
+                },
+              );
+              return (
+                <StatusBadge tone={display.tone}>{display.label}</StatusBadge>
+              );
+            })()}
           </div>
+          {activeRegistration.paymentStatus !== "rejected" ? (
+            <p className="text-ink-secondary">
+              {
+                getPaymentStatusDisplay(activeRegistration.paymentStatus, {
+                  utrNumber: activeRegistration.utrNumber,
+                  paymentScreenshotUrl:
+                    activeRegistration.paymentScreenshotUrl,
+                }).helperCopy
+              }
+            </p>
+          ) : null}
           {activeRegistration.utrNumber ? (
             <p className="font-mono text-ink-secondary tabular-nums">
               UPI Transaction ID: {activeRegistration.utrNumber}

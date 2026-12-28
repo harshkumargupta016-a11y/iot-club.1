@@ -4,6 +4,7 @@ import type { EventRegistrationDto } from "@iot-club/shared";
 import { ApiClientError, apiRequest } from "../../lib/api-client";
 import { formatDateTime } from "../../lib/format-date";
 import { statusTone } from "../../lib/status-tone";
+import { getPaymentStatusDisplay } from "../../utils/paymentStatus";
 import {
   Card,
   EmptyState,
@@ -99,13 +100,17 @@ export function MyRegistrationsPage() {
                   <StatusBadge tone="info">walk-in</StatusBadge>
                 ) : null}
                 {reg.paymentStatus !== "not_required" ? (
-                  <StatusBadge tone={statusTone(reg.paymentStatus)}>
-                    {reg.paymentStatus === "pending_verification"
-                      ? "pending verification"
-                      : reg.paymentStatus === "rejected"
-                        ? "payment rejected"
-                        : reg.paymentStatus.replace(/_/g, " ")}
-                  </StatusBadge>
+                  (() => {
+                    const display = getPaymentStatusDisplay(reg.paymentStatus, {
+                      utrNumber: reg.utrNumber,
+                      paymentScreenshotUrl: reg.paymentScreenshotUrl,
+                    });
+                    return (
+                      <StatusBadge tone={display.tone}>
+                        {display.label}
+                      </StatusBadge>
+                    );
+                  })()
                 ) : (
                   <StatusBadge tone={statusTone(reg.status)}>
                     {reg.status.replace(/_/g, " ")}
