@@ -13,6 +13,8 @@ interface IHomeHeroSlide {
   targetType: HeroSlideTargetType;
   targetId: mongoose.Types.ObjectId;
   ctaLabel?: string;
+  stageLabel?: string;
+  stageEndsAt?: Date | null;
 }
 
 export interface IHomePageConfig extends Document {
@@ -135,6 +137,8 @@ const homeHeroSlideSubSchema = new Schema(
     },
     targetId: { type: Schema.Types.ObjectId, required: true },
     ctaLabel: { type: String, trim: true, maxlength: 32 },
+    stageLabel: { type: String, trim: true, maxlength: 40 },
+    stageEndsAt: { type: Date, default: null },
   },
   { _id: false },
 );

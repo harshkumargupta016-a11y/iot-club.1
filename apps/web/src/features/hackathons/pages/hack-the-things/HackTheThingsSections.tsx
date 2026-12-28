@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import type { HackathonDto } from "@iot-club/shared";
-import { ArrowRight, Calendar, MapPin, Users } from "lucide-react";
+import { formatCompactCountdown, type HackathonDto } from "@iot-club/shared";
+import { ArrowRight, Calendar, Clock, MapPin, Users } from "lucide-react";
 import heroPixelSky from "../../../../assets/hack-the-things/hero-pixel-sky.png";
 import hackTheThingsLogo from "../../../../assets/hack-the-things/hack-the-things-logo.png";
 import { formatDateTime } from "../../../../lib/format-date";
@@ -146,29 +146,46 @@ export function HackTheThingsSeaActions({
   hackathon,
   registrationOpen,
   countdown,
+  nowMs = Date.now(),
   onRegister,
 }: {
   hackathon: HackathonDto;
   registrationOpen: boolean;
   countdown: CountdownParts;
+  nowMs?: number | undefined;
   onRegister: () => void;
 }) {
   const notOpenedYet = Boolean(
     hackathon.registrationOpensAt &&
-      new Date(hackathon.registrationOpensAt).getTime() > Date.now(),
+      new Date(hackathon.registrationOpensAt).getTime() > nowMs,
   );
+  const closingRemaining = registrationOpen
+    ? formatCompactCountdown(hackathon.registrationClosesAt, nowMs)
+    : null;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 pt-10 pb-8 text-center sm:px-6">
       {registrationOpen ? (
-        <button
-          type="button"
-          onClick={onRegister}
-          className="htt-btn htt-btn--primary px-7 py-3.5 text-sm sm:text-base"
-        >
-          Register Team
-          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-        </button>
+        <div className="flex flex-col items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onRegister}
+            className="htt-btn htt-btn--primary px-7 py-3.5 text-sm sm:text-base"
+          >
+            Register Team
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
+          {closingRemaining ? (
+            <p className="htt-mono htt-pill tabular-nums text-xs font-bold">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Registration closes{" "}
+                {formatDateTime(hackathon.registrationClosesAt)} IST &middot;{" "}
+                {closingRemaining}
+              </span>
+            </p>
+          ) : null}
+        </div>
       ) : notOpenedYet && hackathon.registrationOpensAt ? (
         <button
           type="button"

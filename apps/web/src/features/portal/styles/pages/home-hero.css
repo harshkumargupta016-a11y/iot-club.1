@@ -306,6 +306,36 @@
   margin: 0;
 }
 
+.portal-hero__slide-stage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--portal-hero-slide-control-border);
+  background: var(--portal-hero-slide-control-bg);
+  color: var(--portal-offwhite);
+  font-family: var(--portal-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.portal-hero__slide-stage-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--home-date-upcoming-bg, var(--portal-yellow));
+  flex-shrink: 0;
+}
+
+.portal-hero__slide-stage-mobile {
+  display: none;
+}
+
 .portal-hero__slide-cta {
   display: inline-flex;
   align-items: center;
@@ -447,6 +477,16 @@
 @media (max-width: 639px) {
   .portal-hero__slide-arrow {
     display: none;
+  }
+  .portal-hero__slide-stage {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  .portal-hero__slide-stage-desktop {
+    display: none;
+  }
+  .portal-hero__slide-stage-mobile {
+    display: inline;
   }
 }
 

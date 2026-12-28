@@ -12,6 +12,7 @@ import {
 	StatusBadge,
 	Textarea,
 } from "../../../components/ui/Primitives";
+import { fromIstDateTimeInput, toIstDateTimeInput } from "../../../lib/date-input";
 import { formatDateTime } from "../../../lib/format-date";
 
 export function HeroAboutTab({
@@ -393,6 +394,46 @@ export function HeroAboutTab({
 														}));
 													}}
 												/>
+
+												<div className="grid gap-3 sm:grid-cols-2">
+													<Input
+														label="Stage Label (Optional)"
+														maxLength={40}
+														placeholder="e.g. Registration closes"
+														value={slide.stageLabel ?? ""}
+														onChange={(e) => {
+															const nextVal = e.target.value;
+															setDraft((p) => ({
+																...p,
+																heroSlides: p.heroSlides.map((s, i) =>
+																	i === index
+																		? { ...s, stageLabel: nextVal }
+																		: s,
+																),
+															}));
+														}}
+													/>
+													<Input
+														label="Stage Ends At (Optional, IST)"
+														type="datetime-local"
+														value={toIstDateTimeInput(slide.stageEndsAt)}
+														onChange={(e) => {
+															const iso = fromIstDateTimeInput(e.target.value);
+															setDraft((p) => ({
+																...p,
+																heroSlides: p.heroSlides.map((s, i) =>
+																	i === index
+																		? { ...s, stageEndsAt: iso }
+																		: s,
+																),
+															}));
+														}}
+													/>
+												</div>
+												<p className="text-xs text-ink-secondary">
+													Optional. For linked events, the active stage end
+													time is filled automatically unless overridden here.
+												</p>
 											</div>
 										);
 									})}

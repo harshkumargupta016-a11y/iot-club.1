@@ -5,7 +5,10 @@ import type { HackathonDto } from "@iot-club/shared";
 import { describe, expect, it, vi } from "vitest";
 import { HackTheThingsDetails } from "./HackTheThingsDetails";
 import { HackTheThingsProblemsSection } from "./HackTheThingsProblemsSection";
-import { HackTheThingsHeader } from "./HackTheThingsSections";
+import {
+  HackTheThingsHeader,
+  HackTheThingsSeaActions,
+} from "./HackTheThingsSections";
 
 const BASE_HACKATHON: HackathonDto = {
   id: "hack-1",
@@ -143,5 +146,42 @@ describe("HackTheThings revamped sections", () => {
     expect(faqBtn).toHaveAttribute("aria-expanded", "true");
     await user.click(faqBtn);
     expect(faqBtn).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows registration closing time and countdown only while registration is open", () => {
+    const nowMs = new Date("2026-12-28T12:00:00.000Z").getTime();
+    const openHackathon: HackathonDto = {
+      ...BASE_HACKATHON,
+      registrationClosesAt: "2026-12-30T14:00:00.000Z",
+    };
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <HackTheThingsSeaActions
+          hackathon={openHackathon}
+          registrationOpen={true}
+          countdown={{ days: 11, hours: 21, minutes: 0, seconds: 0, started: false }}
+          nowMs={nowMs}
+          onRegister={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/registration closes/i)).toBeInTheDocument();
+    expect(screen.getByText(/2d 2h left/i)).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <HackTheThingsSeaActions
+          hackathon={openHackathon}
+          registrationOpen={false}
+          countdown={{ days: 11, hours: 21, minutes: 0, seconds: 0, started: false }}
+          nowMs={nowMs}
+          onRegister={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText(/registration closes/i)).not.toBeInTheDocument();
   });
 });

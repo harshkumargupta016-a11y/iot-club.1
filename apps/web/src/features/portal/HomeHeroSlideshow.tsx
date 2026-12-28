@@ -10,9 +10,14 @@ import {
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import type { HeroSlideDto } from "@iot-club/shared";
+import {
+  formatCompactCountdown,
+  resolveActiveStage,
+  type HeroSlideDto,
+} from "@iot-club/shared";
 import blueBg from "../../assets/portal/blue_bg.webp";
 import { resolveAssetUrl } from "../../components/media/media-utils";
+import { formatDateTime } from "../../lib/format-date";
 import {
   applyParallaxScrub,
   getSlideLayers,
@@ -186,6 +191,25 @@ export function HomeHeroSlideshow({
         : safeIndex;
     goToSlide(currentBase - 1, -1);
   }, [goToSlide, safeIndex]);
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const hasUnderHour = heroSlides.some((slide) => {
+      const stage = resolveActiveStage(slide, new Date());
+      if (!stage) return false;
+      const diff = stage.endsAt.getTime() - Date.now();
+      return diff > 0 && diff < 3_600_000;
+    });
+    const intervalMs = hasUnderHour ? 1000 : 60_000;
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, intervalMs);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [heroSlides]);
 
   useEffect(() => {
     if (
@@ -525,6 +549,10 @@ export function HomeHeroSlideshow({
           if (!slide) return null;
           const isCurrent = index === safeIndex;
           const resolvedCoverUrl = resolveAssetUrl(slide.coverImageUrl);
+          const activeStage = resolveActiveStage(slide, new Date(nowMs));
+          const stageCountdown = activeStage
+            ? formatCompactCountdown(activeStage.endsAt, nowMs)
+            : null;
 
           return (
             <div
@@ -571,6 +599,25 @@ export function HomeHeroSlideshow({
                 <p className="portal-hero__slide-meta tabular-nums">
                   {formatSlideDateTime(slide.startsAt)} &bull; {slide.venue}
                 </p>
+                {activeStage ? (
+                  <p className="portal-hero__slide-stage tabular-nums">
+                    <span
+                      className="portal-hero__slide-stage-dot"
+                      aria-hidden="true"
+                    />
+                    <span className="portal-hero__slide-stage-desktop">
+                      {activeStage.label}:{" "}
+                      {formatDateTime(activeStage.endsAt)} IST
+                      {stageCountdown ? ` · ${stageCountdown}` : ""}
+                    </span>
+                    <span className="portal-hero__slide-stage-mobile">
+                      {activeStage.label}
+                      {stageCountdown
+                        ? ` · ${stageCountdown}`
+                        : ` · ${formatDateTime(activeStage.endsAt)}`}
+                    </span>
+                  </p>
+                ) : null}
                 <Link
                   to={slide.ctaPath}
                   className="portal-hero__slide-cta"
