@@ -167,7 +167,7 @@ export function ProjectsTab({
             projects under Projects first.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3">
             {allProjects.map((project) => {
               const selected =
                 draft.projectsSection.featuredProjectIds.includes(project.id);

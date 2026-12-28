@@ -129,7 +129,7 @@ export function JoinFooterTab({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6">
       <Card className="space-y-4">
         <h2 className="text-lg font-semibold text-ink-primary">
           Join Section Copy
