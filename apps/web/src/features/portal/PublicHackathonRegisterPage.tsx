@@ -76,9 +76,6 @@ export function PublicHackathonRegisterPage() {
   const isTeamLocked = Boolean(
     myTeam && (!isRegistrationOpen || myTeam.paymentStatus === "confirmed"),
   );
-  const hasRulesConfig = Boolean(
-    hackathon?.rulesUrl || hackathon?.submissionRequirements,
-  );
 
   return (
     <PublicPortalShell
@@ -174,49 +171,19 @@ export function PublicHackathonRegisterPage() {
                 </div>
               ) : null}
 
-              <details className="border-t border-line pt-2 text-xs">
-                <summary className="cursor-pointer rounded-sm font-mono font-bold text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark focus-visible:ring-offset-2">
-                  {hasRulesConfig ? "Rules & Guidelines" : "About Event"}
-                </summary>
-                <div className="mt-2 space-y-2 text-ink-secondary">
-                  {hasRulesConfig ? (
-                    <>
-                      {hackathon.rulesUrl ? (
-                        <a
-                          href={hackathon.rulesUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-mono font-bold text-accent-text underline"
-                        >
-                          Official Rules
-                          <ExternalLink
-                            className="h-3 w-3"
-                            aria-hidden="true"
-                          />
-                        </a>
-                      ) : null}
-                      {hackathon.submissionRequirements ? (
-                        <ul className="list-disc space-y-1 pl-4">
-                          {hackathon.submissionRequirements.requireRepoUrl ? (
-                            <li>Repository URL required for submission</li>
-                          ) : null}
-                          {hackathon.submissionRequirements.requireDemoUrl ? (
-                            <li>Demo URL required for submission</li>
-                          ) : null}
-                          {hackathon.submissionRequirements
-                            .requirePitchDeckUrl ? (
-                            <li>Pitch deck URL required for submission</li>
-                          ) : null}
-                        </ul>
-                      ) : null}
-                    </>
-                  ) : (
-                    <p className="whitespace-pre-line">
-                      {hackathon.description}
-                    </p>
-                  )}
+              {hackathon.rulesUrl ? (
+                <div className="border-t border-line pt-2 text-xs">
+                  <a
+                    href={hackathon.rulesUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono font-bold text-accent-text underline"
+                  >
+                    Official Rules
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
                 </div>
-              </details>
+              ) : null}
             </div>
           </aside>
 
