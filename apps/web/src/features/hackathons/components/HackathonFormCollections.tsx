@@ -3,6 +3,7 @@ import type {
 	HackathonFaqDto,
 	HackathonProblemStatementDto,
 	HackathonScheduleSlotDto,
+	ProblemStatementsReleaseMode,
 } from "@iot-club/shared";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import {
@@ -11,6 +12,7 @@ import {
 	Select,
 	Textarea,
 } from "../../../components/ui/Primitives";
+import { ProblemStatementsReleaseControl } from "./ProblemStatementsReleaseControl";
 import type { RubricItem } from "./hackathon-form-types";
 
 function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
@@ -35,6 +37,11 @@ interface HackathonFormCollectionsProps {
 	setSchedule: Dispatch<SetStateAction<HackathonScheduleSlotDto[]>>;
 	problems: HackathonProblemStatementDto[];
 	setProblems: Dispatch<SetStateAction<HackathonProblemStatementDto[]>>;
+	startsAtIso?: string | undefined;
+	releaseMode: ProblemStatementsReleaseMode;
+	setReleaseMode: (mode: ProblemStatementsReleaseMode) => void;
+	releaseAtInput: string;
+	setReleaseAtInput: (val: string) => void;
 	faqs: HackathonFaqDto[];
 	setFaqs: Dispatch<SetStateAction<HackathonFaqDto[]>>;
 	prizes: string;
@@ -69,6 +76,11 @@ export function HackathonFormCollections({
 	setSchedule,
 	problems,
 	setProblems,
+	startsAtIso,
+	releaseMode,
+	setReleaseMode,
+	releaseAtInput,
+	setReleaseAtInput,
 	faqs,
 	setFaqs,
 	prizes,
@@ -300,6 +312,14 @@ export function HackathonFormCollections({
 						Add Statement
 					</Button>
 				</div>
+				<ProblemStatementsReleaseControl
+					mode={releaseMode}
+					onModeChange={setReleaseMode}
+					releaseAtInput={releaseAtInput}
+					onReleaseAtInputChange={setReleaseAtInput}
+					startsAtIso={startsAtIso}
+					hasDrafts={problems.length > 0}
+				/>
 				{(() => {
 					const parsedTracks = Array.from(
 						new Set(

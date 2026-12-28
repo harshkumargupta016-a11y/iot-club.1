@@ -1,7 +1,8 @@
-import type {
-  HackathonDto,
-  HackathonStatus,
-  UserRole,
+import {
+  computeProblemStatementsMeta,
+  type HackathonDto,
+  type HackathonStatus,
+  type UserRole,
 } from "@iot-club/shared";
 import type mongoose from "mongoose";
 import { getEnv } from "../../config/env.js";
@@ -62,9 +63,17 @@ function safeIsoString(value: Date | undefined, fallback: Date): string {
 export function toHackathonDto(
   doc: IHackathon,
   includeGatedDetails = false,
+  includeUnreleasedProblemStatements = false,
 ): HackathonDto {
   const contactInfo = cleanContactInfo(doc.contactInfo);
   const trackDescriptions = serializeTrackDescriptions(doc.trackDescriptions);
+  const problemStatementsMeta = computeProblemStatementsMeta({
+    mode: doc.problemStatementsReleaseMode,
+    releaseAt: doc.problemStatementsReleaseAt,
+    startsAt: doc.startsAt,
+  });
+  const canExposeProblemStatements =
+    includeUnreleasedProblemStatements || problemStatementsMeta.isReleased;
   return {
     id: doc._id.toString(),
     title: doc.title,
@@ -115,20 +124,25 @@ export function toHackathonDto(
           })),
         }
       : {}),
-    ...(doc.problemStatements.length > 0
-      ? {
-          problemStatements: doc.problemStatements.map((ps) => ({
-            ...(ps.id ? { id: ps.id } : {}),
-            ...(ps.code ? { code: ps.code } : {}),
-            track: ps.track,
-            title: ps.title,
-            ...(ps.summary ? { summary: ps.summary } : {}),
-            description: ps.description || ps.summary || "",
-            ...(ps.details ? { details: ps.details } : {}),
-            ...(ps.briefUrl ? { briefUrl: ps.briefUrl } : {}),
-          })),
-        }
-      : {}),
+    problemStatements: canExposeProblemStatements
+      ? doc.problemStatements.map((ps) => ({
+          ...(ps.id ? { id: ps.id } : {}),
+          ...(ps.code ? { code: ps.code } : {}),
+          track: ps.track,
+          title: ps.title,
+          ...(ps.summary ? { summary: ps.summary } : {}),
+          description: ps.description || ps.summary || "",
+          ...(ps.details ? { details: ps.details } : {}),
+          ...(ps.briefUrl ? { briefUrl: ps.briefUrl } : {}),
+        }))
+      : [],
+    problemStatementsReleaseMode: problemStatementsMeta.releaseMode,
+    problemStatementsReleaseAt:
+      doc.problemStatementsReleaseAt instanceof Date &&
+      !Number.isNaN(doc.problemStatementsReleaseAt.getTime())
+        ? doc.problemStatementsReleaseAt.toISOString()
+        : null,
+    problemStatementsMeta,
     ...(Array.isArray(doc.faqs) && doc.faqs.length > 0
       ? {
           faqs: doc.faqs.map((faq) => ({
@@ -614,5 +628,5 @@ export async function transitionHackathonStatus(
     }
   }
 
-  return toHackathonDto(updated, true);
+  return toHackathonDto(updated, true, true);
 }

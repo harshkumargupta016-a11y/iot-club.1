@@ -7,6 +7,7 @@ import type {
   HackathonPrizeItemDto,
   HackathonProblemStatementDto,
   HackathonScheduleSlotDto,
+  ProblemStatementsReleaseMode,
   UserRole,
 } from "@iot-club/shared";
 import {
@@ -85,6 +86,8 @@ export async function createHackathon(
           }
         >
       | undefined;
+    problemStatementsReleaseMode?: ProblemStatementsReleaseMode | undefined;
+    problemStatementsReleaseAt?: Date | null | undefined;
     faqs?: HackathonFaqDto[] | undefined;
     prizes?: string | HackathonPrizeItemDto[] | undefined;
     rulesUrl?: string | undefined;
@@ -161,6 +164,9 @@ export async function createHackathon(
       ...ps,
       description: (ps.description || ps.summary || "").trim(),
     })),
+    problemStatementsReleaseMode:
+      input.problemStatementsReleaseMode ?? "scheduled",
+    problemStatementsReleaseAt: input.problemStatementsReleaseAt ?? null,
     faqs: input.faqs ?? [],
     ...(input.prizes !== undefined ? { prizes: input.prizes } : {}),
     ...(input.rulesUrl ? { rulesUrl: input.rulesUrl } : {}),
@@ -190,7 +196,7 @@ export async function createHackathon(
     requestId: meta.requestId,
   });
 
-  return toHackathonDto(hackathon, true);
+  return toHackathonDto(hackathon, true, true);
 }
 
 export async function updateHackathon(
@@ -229,6 +235,8 @@ export async function updateHackathon(
           }
         >
       | undefined;
+    problemStatementsReleaseMode?: ProblemStatementsReleaseMode | undefined;
+    problemStatementsReleaseAt?: Date | null | undefined;
     faqs?: HackathonFaqDto[] | undefined;
     prizes?: string | HackathonPrizeItemDto[] | null | undefined;
     rulesUrl?: string | null | undefined;
@@ -302,6 +310,11 @@ export async function updateHackathon(
     slug: hackathon.slug,
     startsAt: hackathon.startsAt.toISOString(),
     endsAt: hackathon.endsAt.toISOString(),
+    problemStatementsReleaseMode:
+      hackathon.problemStatementsReleaseMode ?? "scheduled",
+    problemStatementsReleaseAt: hackathon.problemStatementsReleaseAt
+      ? hackathon.problemStatementsReleaseAt.toISOString()
+      : null,
   };
 
   if (input.title !== undefined) hackathon.title = input.title;
@@ -411,6 +424,12 @@ export async function updateHackathon(
       description: (ps.description || ps.summary || "").trim(),
     }));
   }
+  if (input.problemStatementsReleaseMode !== undefined) {
+    hackathon.problemStatementsReleaseMode = input.problemStatementsReleaseMode;
+  }
+  if (input.problemStatementsReleaseAt !== undefined) {
+    hackathon.problemStatementsReleaseAt = input.problemStatementsReleaseAt;
+  }
   if (input.faqs !== undefined) {
     hackathon.faqs = input.faqs;
   }
@@ -503,9 +522,14 @@ export async function updateHackathon(
       title: hackathon.title,
       startsAt: hackathon.startsAt.toISOString(),
       endsAt: hackathon.endsAt.toISOString(),
+      problemStatementsReleaseMode:
+        hackathon.problemStatementsReleaseMode ?? "scheduled",
+      problemStatementsReleaseAt: hackathon.problemStatementsReleaseAt
+        ? hackathon.problemStatementsReleaseAt.toISOString()
+        : null,
     },
     requestId: meta.requestId,
   });
 
-  return toHackathonDto(hackathon, true);
+  return toHackathonDto(hackathon, true, true);
 }

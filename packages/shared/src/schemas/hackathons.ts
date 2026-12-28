@@ -3,12 +3,14 @@ import {
   HACKATHON_ELIGIBILITIES,
   HACKATHON_PROJECT_TYPES,
   HACKATHON_STATUSES,
+  PROBLEM_STATEMENTS_RELEASE_MODES,
   type HACKATHON_MEMBER_ROLES,
   type HACKATHON_MEMBER_STATUSES,
   type HACKATHON_TEAM_STATUSES,
   type HackathonEligibility,
   type HackathonProjectType,
   type PaymentStatus,
+  type ProblemStatementsReleaseMode,
 } from "../enums.js";
 import {
   httpsUrlSchema,
@@ -123,6 +125,11 @@ const hackathonTracksSchema = z
     Array.from(new Set(items.map((item) => item.trim()).filter(Boolean))),
   );
 
+const optionalProblemStatementsReleaseAtSchema = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+  isoDateSchema.nullable().optional(),
+);
+
 const hackathonSlugSchema = z.preprocess(
   (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
   z
@@ -162,6 +169,10 @@ export const createHackathonSchema = z
       .array(hackathonProblemStatementSchema)
       .max(30)
       .default([]),
+    problemStatementsReleaseMode: z
+      .enum(PROBLEM_STATEMENTS_RELEASE_MODES)
+      .default("scheduled"),
+    problemStatementsReleaseAt: optionalProblemStatementsReleaseAtSchema,
     faqs: z.array(hackathonFaqSchema).max(30).default([]),
     prizes: hackathonPrizesSchema.optional(),
     rulesUrl: httpsUrlSchema.optional(),
@@ -253,6 +264,10 @@ export const updateHackathonSchema = z
       .array(hackathonProblemStatementSchema)
       .max(30)
       .optional(),
+    problemStatementsReleaseMode: z
+      .enum(PROBLEM_STATEMENTS_RELEASE_MODES)
+      .optional(),
+    problemStatementsReleaseAt: optionalProblemStatementsReleaseAtSchema,
     faqs: z.array(hackathonFaqSchema).max(30).optional(),
     prizes: hackathonPrizesSchema.nullable().optional(),
     rulesUrl: httpsUrlSchema.nullable().optional(),
@@ -452,6 +467,14 @@ export interface HackathonDto {
   trackDescriptions?: Record<string, string>;
   schedule?: HackathonScheduleSlotDto[];
   problemStatements?: HackathonProblemStatementDto[];
+  problemStatementsReleaseMode?: ProblemStatementsReleaseMode;
+  problemStatementsReleaseAt?: string | null;
+  problemStatementsMeta?: {
+    isReleased: boolean;
+    releaseMode: ProblemStatementsReleaseMode;
+    releaseAt: string | null;
+    isDefault48h: boolean;
+  };
   faqs?: HackathonFaqDto[];
   prizes?: string | HackathonPrizeItemDto[];
   rulesUrl?: string;

@@ -398,7 +398,14 @@ export function HackathonDetailPage() {
 
       {activeTab === "overview" ? (
         <div className="space-y-6">
-          <HackathonDetailsSections hackathon={hackathon} />
+          <HackathonDetailsSections
+            hackathon={hackathon}
+            isStaff={isStaff}
+            savingReleaseControl={updateHackathonMutation.isPending}
+            onSaveReleaseControl={(payload) => {
+              updateHackathonMutation.mutate(payload);
+            }}
+          />
           {isStaff ? (
             <HackathonAssignJudgeCard
               tracks={hackathon.tracks ?? []}

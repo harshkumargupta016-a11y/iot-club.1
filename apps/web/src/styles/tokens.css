@@ -236,6 +236,10 @@
   --dash-badge-neutral: #252b38;
   --dash-badge-neutral-text: #d6dce8;
   --dash-badge-ink: #1c1f26;
+  --badge-mint: var(--dash-badge-success);
+  --badge-butter: var(--dash-badge-highlight);
+  --badge-blush: var(--dash-badge-format);
+  --badge-ink: #1c1917;
   --dash-scrim: rgba(12, 14, 20, 0.55);
   --dash-input-bg: var(--dash-bg-surface-muted);
 
@@ -330,6 +334,10 @@ html:has([data-theme="light"]) {
   --dash-badge-neutral: #e7e3dc;
   --dash-badge-neutral-text: #1c1f26;
   --dash-badge-ink: #1c1f26;
+  --badge-mint: var(--dash-badge-success);
+  --badge-butter: var(--dash-badge-highlight);
+  --badge-blush: var(--dash-badge-format);
+  --badge-ink: #1c1917;
   --dash-scrim: rgba(12, 14, 20, 0.55);
   --dash-input-bg: var(--dash-bg-surface);
   --scrollbar-track: #ece7de;

@@ -145,6 +145,14 @@ export type HackathonProjectType = (typeof HACKATHON_PROJECT_TYPES)[number];
 export const HACKATHON_ELIGIBILITIES = ["open", "college"] as const;
 export type HackathonEligibility = (typeof HACKATHON_ELIGIBILITIES)[number];
 
+export const PROBLEM_STATEMENTS_RELEASE_MODES = [
+  "hidden",
+  "scheduled",
+  "published",
+] as const;
+export type ProblemStatementsReleaseMode =
+  (typeof PROBLEM_STATEMENTS_RELEASE_MODES)[number];
+
 export const ANNOUNCEMENT_TARGET_ROLES = [
   "all",
   "member",

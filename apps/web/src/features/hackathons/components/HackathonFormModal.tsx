@@ -8,6 +8,7 @@ import {
 	type HackathonProblemStatementDto,
 	type HackathonScheduleSlotDto,
 	type MediaAssetDto,
+	type ProblemStatementsReleaseMode,
 } from "@iot-club/shared";
 import { EventBannerUploader } from "../../../components/media/EventBannerUploader";
 import {
@@ -19,7 +20,9 @@ import {
 	Textarea,
 } from "../../../components/ui/Primitives";
 import {
+	fromIstDateTimeInput,
 	fromLocalDateTimeInput,
+	toIstDateTimeInput,
 	toLocalDateTimeInput,
 } from "../../../lib/date-input";
 import {
@@ -86,6 +89,9 @@ export function HackathonFormModal({
 	const [tracksRaw, setTracksRaw] = useState("");
 	const [schedule, setSchedule] = useState<HackathonScheduleSlotDto[]>([]);
 	const [problems, setProblems] = useState<HackathonProblemStatementDto[]>([]);
+	const [releaseMode, setReleaseMode] =
+		useState<ProblemStatementsReleaseMode>("scheduled");
+	const [releaseAtInput, setReleaseAtInput] = useState("");
 	const [faqs, setFaqs] = useState<HackathonFaqDto[]>([]);
 	const [prizes, setPrizes] = useState("");
 	const [rulesUrl, setRulesUrl] = useState("");
@@ -141,6 +147,12 @@ export function HackathonFormModal({
 			setTracksRaw((initial.tracks ?? []).join(", "));
 			setSchedule(initial.schedule ?? []);
 			setProblems(initial.problemStatements ?? []);
+			setReleaseMode(
+				initial.problemStatementsReleaseMode ??
+					initial.problemStatementsMeta?.releaseMode ??
+					"scheduled",
+			);
+			setReleaseAtInput(toIstDateTimeInput(initial.problemStatementsReleaseAt));
 			setFaqs(initial.faqs ?? []);
 			setPrizes(formatPrizesValue(initial.prizes));
 			setRulesUrl(initial.rulesUrl ?? "");
@@ -190,6 +202,8 @@ export function HackathonFormModal({
 			setTracksRaw("");
 			setSchedule([]);
 			setProblems([]);
+			setReleaseMode("scheduled");
+			setReleaseAtInput("");
 			setFaqs([]);
 			setPrizes("");
 			setRulesUrl("");
@@ -354,6 +368,11 @@ export function HackathonFormModal({
 				tracks,
 				schedule: cleanedSchedule,
 				problemStatements: cleanedProblems,
+				problemStatementsReleaseMode: releaseMode,
+				problemStatementsReleaseAt:
+					releaseMode === "scheduled"
+						? fromIstDateTimeInput(releaseAtInput)
+						: null,
 				faqs: cleanedFaqs,
 				...(prizes.trim()
 					? { prizes: prizes.trim() }
@@ -569,6 +588,13 @@ export function HackathonFormModal({
 					setSchedule={setSchedule}
 					problems={problems}
 					setProblems={setProblems}
+					startsAtIso={
+						startsAt ? fromLocalDateTimeInput(startsAt) : initial?.startsAt
+					}
+					releaseMode={releaseMode}
+					setReleaseMode={setReleaseMode}
+					releaseAtInput={releaseAtInput}
+					setReleaseAtInput={setReleaseAtInput}
 					faqs={faqs}
 					setFaqs={setFaqs}
 					prizes={prizes}

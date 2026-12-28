@@ -45,6 +45,9 @@ hackathonsRouter.get(
   asyncHandler(async (req, res) => {
     const auth = getAuthContext(req);
     const items = await listHackathons(auth?.role);
+    if (items.some((item) => !item.problemStatementsMeta?.isReleased)) {
+      res.setHeader("Cache-Control", "no-store");
+    }
     sendSuccess(res, 200, items);
   }),
 );
@@ -71,6 +74,9 @@ hackathonsRouter.get(
     const auth = getAuthContext(req);
     const actor = auth ? { userId: auth.userId, role: auth.role } : undefined;
     const detail = await getHackathonDetailBySlug(actor, slug);
+    if (!detail.hackathon.problemStatementsMeta?.isReleased) {
+      res.setHeader("Cache-Control", "no-store");
+    }
     sendSuccess(res, 200, detail);
   }),
 );
@@ -84,6 +90,9 @@ hackathonsRouter.get(
     const auth = getAuthContext(req);
     const actor = auth ? { userId: auth.userId, role: auth.role } : undefined;
     const detail = await getHackathonDetail(actor, params.id);
+    if (!detail.hackathon.problemStatementsMeta?.isReleased) {
+      res.setHeader("Cache-Control", "no-store");
+    }
     sendSuccess(res, 200, detail);
   }),
 );
