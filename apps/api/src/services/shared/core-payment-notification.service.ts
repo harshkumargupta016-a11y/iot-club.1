@@ -10,7 +10,7 @@ const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Resolves active core and admin users eligible to verify payments, merges any
  * configured bootstrap admin email, validates, and deduplicates case-insensitively.
  */
-export async function getPaymentVerifierRecipients(): Promise<EmailRecipient[]> {
+async function getPaymentVerifierRecipients(): Promise<EmailRecipient[]> {
   const verifiers = await UserModel.find({
     role: { $in: ["core", "admin"] },
     status: "active",
