@@ -346,8 +346,8 @@ export function HomeConfigAdminPage() {
             Home Page Content Editor
           </h1>
           <p className="mt-1 text-sm text-ink-secondary">
-            Manage modular sections, featured projects, team profiles, and
-            membership channels shown on the public home page.
+            Configure sections, featured projects, team profiles, and footer
+            links.
           </p>
         </div>
 

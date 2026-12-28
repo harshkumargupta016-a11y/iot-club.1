@@ -125,9 +125,7 @@ export function HeroAboutTab({
 							)}
 						</div>
 						<p className="text-xs leading-relaxed text-ink-secondary">
-							Recommended: transparent PNG or SVG, horizontal aspect ratio ~3:1
-							or square 1:1, max 2 MB - automatically scaled with{" "}
-							<code>object-contain</code> inside the navbar badge.
+							Transparent PNG/SVG, ~3:1 or 1:1, max 2 MB.
 						</p>
 					</div>
 
@@ -199,11 +197,10 @@ export function HeroAboutTab({
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div>
 							<h2 className="text-lg font-semibold text-ink-primary">
-								Hero Display Mode &amp; Slideshow
+								Hero Display Mode
 							</h2>
 							<p className="text-xs text-ink-secondary">
-								Switch between the default IoT Club hero or up to 5 live
-								events, workshops, sessions, or hackathons.
+								Show the default hero or up to 5 featured events and hackathons.
 							</p>
 						</div>
 					</div>
@@ -378,9 +375,9 @@ export function HeroAboutTab({
 												</div>
 
 												<Input
-													label="CTA Button Override (optional, max 32 chars)"
+													label="CTA Label (Optional)"
 													maxLength={32}
-													placeholder="Smart default (e.g. Register Now)"
+													placeholder="Default (e.g. Register Now)"
 													value={slide.ctaLabel ?? ""}
 													onChange={(e) => {
 														const nextVal = e.target.value;
@@ -431,8 +428,7 @@ export function HeroAboutTab({
 													/>
 												</div>
 												<p className="text-xs text-ink-secondary">
-													Optional. For linked events, the active stage end
-													time is filled automatically unless overridden here.
+													Auto-filled from linked events unless overridden.
 												</p>
 											</div>
 										);
@@ -483,11 +479,10 @@ export function HeroAboutTab({
 
 				<Card className="space-y-4">
 					<h2 className="text-lg font-semibold text-ink-primary">
-						Events Section Heading
+						Events Section
 					</h2>
 					<p className="text-xs text-ink-secondary">
-						Actual events are fetched dynamically from the Events module and
-						sorted into Upcoming / Past by current date.
+						Events are loaded dynamically and sorted into Upcoming and Past.
 					</p>
 					<Input
 						label="Title"
