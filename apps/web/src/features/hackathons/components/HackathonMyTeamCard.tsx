@@ -2,32 +2,13 @@ import { Link } from "react-router-dom";
 import type {
   HackathonTeamDto,
   HackathonTeamRosterEntryDto,
-  PaymentStatus,
 } from "@iot-club/shared";
 import { ArrowRight, CheckCircle2, Lock, Users } from "lucide-react";
 import { statusTone } from "../../../lib/status-tone";
 import { useToast } from "../../../components/ui/toast-context";
 import { CopyButton } from "../../../components/ui/CopyButton";
 import { Card, StatusBadge } from "../../../components/ui/Primitives";
-
-function formatPaymentStatusLabel(
-  status: PaymentStatus | undefined,
-): string | null {
-  switch (status) {
-    case "confirmed":
-      return "Payment Confirmed";
-    case "pending_verification":
-      return "Payment Pending";
-    case "awaiting_screenshot":
-      return "Awaiting Screenshot";
-    case "rejected":
-      return "Payment Rejected";
-    case "flagged_hold":
-      return "Payment On Hold";
-    default:
-      return null;
-  }
-}
+import { getPaymentStatusDisplay } from "../../../utils/paymentStatus";
 
 export function HackathonMyTeamCard({
   team,
@@ -57,10 +38,22 @@ export function HackathonMyTeamCard({
   const { showSuccessToast } = useToast();
   const isPortal = variant === "portal";
   const teamStatusLabel =
-    team.status === "registered" ? "Registered" : "Forming";
-  const paymentLabel = requiresPayment
-    ? formatPaymentStatusLabel(team.paymentStatus)
-    : null;
+    requiresPayment && team.paymentStatus !== "confirmed"
+      ? team.status === "registered"
+        ? "Submitted"
+        : "Forming"
+      : team.status === "registered"
+        ? "Registered"
+        : "Forming";
+  const paymentDisplay =
+    requiresPayment &&
+    team.paymentStatus &&
+    team.paymentStatus !== "not_required"
+      ? getPaymentStatusDisplay(team.paymentStatus, {
+          utrNumber: team.utrNumber,
+          paymentScreenshotUrl: team.paymentScreenshotUrl,
+        })
+      : null;
 
   const roster: HackathonTeamRosterEntryDto[] =
     team.roster.length > 0
@@ -117,9 +110,9 @@ export function HackathonMyTeamCard({
                 <span className="brutal-pill brutal-pill--yellow whitespace-nowrap shrink-0">
                   {teamStatusLabel}
                 </span>
-                {paymentLabel ? (
+                {paymentDisplay ? (
                   <span className="brutal-pill whitespace-nowrap shrink-0">
-                    {paymentLabel}
+                    {paymentDisplay.label}
                   </span>
                 ) : null}
                 {team.track ? (
@@ -143,9 +136,9 @@ export function HackathonMyTeamCard({
                 <StatusBadge tone={statusTone(team.status)}>
                   {teamStatusLabel}
                 </StatusBadge>
-                {paymentLabel && team.paymentStatus ? (
-                  <StatusBadge tone={statusTone(team.paymentStatus)}>
-                    {paymentLabel}
+                {paymentDisplay ? (
+                  <StatusBadge tone={paymentDisplay.tone}>
+                    {paymentDisplay.label}
                   </StatusBadge>
                 ) : null}
                 {team.track ? (

@@ -13,6 +13,7 @@ import { apiRequest } from "../../lib/api-client";
 import { statusTone } from "../../lib/status-tone";
 import { validateClientImageFile } from "../../components/media/media-utils";
 import { StatusBadge } from "../../components/ui/Primitives";
+import { getPaymentStatusDisplay } from "../../utils/paymentStatus";
 import { useToast } from "../../components/ui/toast-context";
 
 function buildUpiPayUri(event: EventDto): string | null {
@@ -191,20 +192,23 @@ export function RegistrationPaymentStatusCard({
     }
   };
 
+  const paymentDisplay =
+    event.requiresPayment && registration.paymentStatus !== "not_required"
+      ? getPaymentStatusDisplay(registration.paymentStatus, {
+          utrNumber: registration.utrNumber,
+          paymentScreenshotUrl: registration.paymentScreenshotUrl,
+        })
+      : null;
+
   return (
     <div className="space-y-3 rounded-md border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase text-ink-secondary">
           Your Registration
         </span>
-        {event.requiresPayment &&
-        registration.paymentStatus !== "not_required" ? (
-          <StatusBadge tone={statusTone(registration.paymentStatus)}>
-            {registration.paymentStatus === "pending_verification"
-              ? "pending verification"
-              : registration.paymentStatus === "rejected"
-                ? "payment rejected"
-                : registration.paymentStatus.replace(/_/g, " ")}
+        {paymentDisplay ? (
+          <StatusBadge tone={paymentDisplay.tone}>
+            {paymentDisplay.label}
           </StatusBadge>
         ) : (
           <StatusBadge tone={statusTone(registration.status)}>
@@ -219,10 +223,18 @@ export function RegistrationPaymentStatusCard({
             <span className="text-xs font-semibold uppercase text-ink-secondary">
               Payment Status
             </span>
-            <StatusBadge tone={statusTone(registration.paymentStatus)}>
-              {registration.paymentStatus.replace(/_/g, " ")}
-            </StatusBadge>
+            {paymentDisplay ? (
+              <StatusBadge tone={paymentDisplay.tone}>
+                {paymentDisplay.label}
+              </StatusBadge>
+            ) : null}
           </div>
+
+          {paymentDisplay && registration.paymentStatus !== "rejected" ? (
+            <p className="text-xs text-ink-secondary">
+              {paymentDisplay.helperCopy}
+            </p>
+          ) : null}
 
           {registration.utrNumber ? (
             <p className="font-mono text-xs text-ink-secondary tabular-nums">

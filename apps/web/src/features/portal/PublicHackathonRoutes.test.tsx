@@ -347,8 +347,10 @@ describe("/events/:slug direct hackathon overview and /register guards", () => {
     expect(
       await screen.findByText(/My Team: Node Runners/i),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/^Registered$/i)).toHaveLength(1);
-    expect(screen.getByText(/^Payment Pending$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Submitted$/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Payment Verification Pending$/i),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/123456789012/),
     ).toBeInTheDocument();
@@ -674,7 +676,7 @@ describe("/events/:slug direct hackathon overview and /register guards", () => {
       await screen.findByText(/My Team: Node Runners/i),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/^Registered$/i)).toHaveLength(1);
-    expect(screen.getByText(/^Payment Confirmed$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Confirmed$/i)).toBeInTheDocument();
     expect(
       screen.getAllByRole("link", { name: /open in dashboard/i }),
     ).toHaveLength(1);
