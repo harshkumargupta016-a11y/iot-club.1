@@ -26,6 +26,8 @@ export const heroSlideConfigSchema = z
     targetType: z.enum(HERO_SLIDE_TARGET_TYPES),
     targetId: objectIdSchema,
     ctaLabel: z.string().trim().max(32).optional(),
+    stageLabel: z.string().trim().max(40).optional(),
+    stageEndsAt: z.iso.datetime().nullable().optional(),
   })
   .strict();
 
@@ -239,6 +241,12 @@ export interface HeroSlideDto {
   badge: string;
   title: string;
   startsAt: string;
+  endsAt?: string | null;
+  registrationOpensAt?: string | null;
+  registrationClosesAt?: string | null;
+  status?: string;
+  stageLabel?: string | null;
+  stageEndsAt?: string | null;
   venue: string;
   coverImageUrl: string | null;
   ctaLabel: string;

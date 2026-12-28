@@ -362,4 +362,64 @@ describe("PortalHero Slideshow", () => {
       screen.getByRole("heading", { name: "ESP32 Firmware Lab" }),
     ).toBeInTheDocument();
   });
+
+  it("renders active stage end time for time-based slides and hides it when expired", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-28T12:00:00.000Z"));
+    const firstSlide = SAMPLE_SLIDES[0];
+    const secondSlide = SAMPLE_SLIDES[1];
+    if (!firstSlide || !secondSlide) {
+      throw new Error("Expected sample slides");
+    }
+
+    const timedSlides: HeroSlideDto[] = [
+      {
+        ...firstSlide,
+        status: "registration_open",
+        registrationOpensAt: "2026-12-20T00:00:00.000Z",
+        registrationClosesAt: "2026-12-30T14:00:00.000Z",
+        startsAt: "2027-01-09T09:00:00.000Z",
+      },
+      {
+        ...secondSlide,
+        stageLabel: "Submissions close",
+        stageEndsAt: "2026-12-29T12:00:00.000Z",
+      },
+    ];
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <PortalHero
+          hero={DEFAULT_HOME_PAGE_CONFIG.hero}
+          effectiveHeroMode="featured"
+          heroSlides={timedSlides}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/Registration closes:/)).toBeInTheDocument();
+    expect(screen.getAllByText(/2d 2h left/).length).toBeGreaterThanOrEqual(1);
+
+    rerender(
+      <MemoryRouter>
+        <PortalHero
+          hero={DEFAULT_HOME_PAGE_CONFIG.hero}
+          effectiveHeroMode="featured"
+          heroSlides={[
+            {
+              ...secondSlide,
+              status: "completed",
+              startsAt: "2026-12-01T00:00:00.000Z",
+              endsAt: "2026-12-02T00:00:00.000Z",
+              stageLabel: "Old stage",
+              stageEndsAt: "2026-12-10T00:00:00.000Z",
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText(/Old stage/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Registration closes/)).not.toBeInTheDocument();
+  });
 });

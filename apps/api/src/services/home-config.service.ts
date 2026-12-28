@@ -78,6 +78,10 @@ function toHomeConfigDto(doc: IHomePageConfig | null): HomePageConfigDto {
       targetType: slide.targetType,
       targetId: slide.targetId.toString(),
       ...(slide.ctaLabel ? { ctaLabel: slide.ctaLabel } : {}),
+      ...(slide.stageLabel ? { stageLabel: slide.stageLabel } : {}),
+      ...(slide.stageEndsAt
+        ? { stageEndsAt: new Date(slide.stageEndsAt).toISOString() }
+        : {}),
     })),
     hero: {
       eyebrow: resolveDefaultText(
@@ -230,10 +234,16 @@ function deduplicateHeroSlides(
     if (seen.has(key)) continue;
     seen.add(key);
     const trimmedCta = slide.ctaLabel?.trim();
+    const trimmedStageLabel = slide.stageLabel?.trim();
+    const stageEndsAtIso = slide.stageEndsAt
+      ? new Date(slide.stageEndsAt).toISOString()
+      : null;
     unique.push({
       targetType: slide.targetType,
       targetId: slide.targetId,
       ...(trimmedCta ? { ctaLabel: trimmedCta } : {}),
+      ...(trimmedStageLabel ? { stageLabel: trimmedStageLabel } : {}),
+      ...(stageEndsAtIso ? { stageEndsAt: stageEndsAtIso } : { stageEndsAt: null }),
     });
   }
   return unique;
@@ -260,10 +270,10 @@ async function resolveHeroSlides(
           isPublic: true,
           status: { $in: ["published", "completed"] },
         })
-          .select(
-            "title slug type startsAt registrationOpensAt registrationClosesAt venue banner status",
-          )
-          .lean()
+        .select(
+          "title slug type startsAt endsAt registrationOpensAt registrationClosesAt venue banner status",
+        )
+        .lean()
       : Promise.resolve([]),
     hackathonIds.length > 0
       ? HackathonModel.find({
@@ -271,7 +281,7 @@ async function resolveHeroSlides(
           status: { $nin: ["draft", "cancelled", "archived"] },
         })
           .select(
-            "title slug startsAt registrationClosesAt venue banner status",
+            "title slug startsAt endsAt registrationOpensAt registrationClosesAt venue banner status",
           )
           .lean()
       : Promise.resolve([]),
@@ -301,6 +311,14 @@ async function resolveHeroSlides(
         badge: formatEventBadge(ev.type),
         title: ev.title,
         startsAt: new Date(ev.startsAt).toISOString(),
+        endsAt: new Date(ev.endsAt).toISOString(),
+        registrationOpensAt: new Date(ev.registrationOpensAt).toISOString(),
+        registrationClosesAt: new Date(ev.registrationClosesAt).toISOString(),
+        status: ev.status,
+        stageLabel: slide.stageLabel?.trim() || null,
+        stageEndsAt: slide.stageEndsAt
+          ? new Date(slide.stageEndsAt).toISOString()
+          : null,
         venue: ev.venue,
         coverImageUrl: ev.banner?.url ?? null,
         ctaLabel: slide.ctaLabel?.trim() || defaultCta,
@@ -320,6 +338,14 @@ async function resolveHeroSlides(
         badge: "Hackathon",
         title: hack.title,
         startsAt: new Date(hack.startsAt).toISOString(),
+        endsAt: new Date(hack.endsAt).toISOString(),
+        registrationOpensAt: new Date(hack.registrationOpensAt).toISOString(),
+        registrationClosesAt: new Date(hack.registrationClosesAt).toISOString(),
+        status: hack.status,
+        stageLabel: slide.stageLabel?.trim() || null,
+        stageEndsAt: slide.stageEndsAt
+          ? new Date(slide.stageEndsAt).toISOString()
+          : null,
         venue: hack.venue,
         coverImageUrl: hack.banner?.url ?? null,
         ctaLabel: slide.ctaLabel?.trim() || defaultCta,

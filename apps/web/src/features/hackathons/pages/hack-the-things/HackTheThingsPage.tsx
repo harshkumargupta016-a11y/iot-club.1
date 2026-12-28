@@ -69,27 +69,26 @@ export function HackTheThingsPage() {
   });
 
   const hackathon = hackathonQuery.data?.hackathon;
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const notOpenedYet = Boolean(
     hackathon?.registrationOpensAt &&
-      new Date(hackathon.registrationOpensAt).getTime() > Date.now(),
+      new Date(hackathon.registrationOpensAt).getTime() > nowMs,
   );
   const countdownTarget = notOpenedYet
     ? hackathon?.registrationOpensAt
     : hackathon?.startsAt;
-  const [countdown, setCountdown] = useState<CountdownParts>(() =>
-    computeCountdown(countdownTarget, Date.now()),
-  );
+  const countdown = computeCountdown(countdownTarget, nowMs);
 
   useEffect(() => {
-    setCountdown(computeCountdown(countdownTarget, Date.now()));
-    if (!countdownTarget) return undefined;
+    setNowMs(Date.now());
+    if (!hackathon) return undefined;
     const timer = window.setInterval(() => {
-      setCountdown(computeCountdown(countdownTarget, Date.now()));
+      setNowMs(Date.now());
     }, 1000);
     return () => {
       window.clearInterval(timer);
     };
-  }, [countdownTarget]);
+  }, [hackathon]);
 
   useEffect(() => {
     if (!hackathon || !pageRef.current) return undefined;
@@ -139,7 +138,7 @@ export function HackTheThingsPage() {
     hackathon &&
       hackathon.status === "registration_open" &&
       !notOpenedYet &&
-      new Date(hackathon.registrationClosesAt).getTime() > Date.now(),
+      new Date(hackathon.registrationClosesAt).getTime() > nowMs,
   );
 
   const handleRegister = (track?: string) => {
@@ -213,6 +212,7 @@ export function HackTheThingsPage() {
                 hackathon={hackathon}
                 registrationOpen={registrationOpen}
                 countdown={countdown}
+                nowMs={nowMs}
                 onRegister={() => {
                   handleRegister();
                 }}
