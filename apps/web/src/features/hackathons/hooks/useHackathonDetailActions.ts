@@ -190,7 +190,7 @@ export function useHackathonDetailActions(
   });
 
   const updateHackathonMutation = useMutation({
-    mutationFn: (payload: HackathonFormPayload) =>
+    mutationFn: (payload: Partial<HackathonFormPayload>) =>
       apiRequest(`/hackathons/${id ?? ""}`, {
         method: "PATCH",
         body: payload,
@@ -198,6 +198,7 @@ export function useHackathonDetailActions(
     onSuccess: () => {
       setEditOpen(false);
       setEditError(null);
+      showSuccessToast("Hackathon updated.");
       refresh();
     },
     onError: (err) => {

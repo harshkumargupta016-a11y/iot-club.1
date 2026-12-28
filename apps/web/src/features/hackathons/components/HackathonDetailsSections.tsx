@@ -1,6 +1,16 @@
-import type { HackathonDto, HackathonPrizeItemDto } from "@iot-club/shared";
+import { useEffect, useState } from "react";
+import type {
+  HackathonDto,
+  HackathonPrizeItemDto,
+  ProblemStatementsReleaseMode,
+} from "@iot-club/shared";
 import { Award, ExternalLink, Mail, Phone, Tag } from "lucide-react";
 import { Card } from "../../../components/ui/Primitives";
+import {
+  fromIstDateTimeInput,
+  toIstDateTimeInput,
+} from "../../../lib/date-input";
+import { ProblemStatementsReleaseControl } from "./ProblemStatementsReleaseControl";
 
 function renderPrizes(prizes: string | HackathonPrizeItemDto[]) {
   if (typeof prizes === "string") {
@@ -24,9 +34,46 @@ function renderPrizes(prizes: string | HackathonPrizeItemDto[]) {
 
 export function HackathonDetailsSections({
   hackathon,
+  isStaff = false,
+  savingReleaseControl = false,
+  onSaveReleaseControl,
 }: {
   hackathon: HackathonDto;
+  isStaff?: boolean;
+  savingReleaseControl?: boolean;
+  onSaveReleaseControl?: (payload: {
+    problemStatementsReleaseMode: ProblemStatementsReleaseMode;
+    problemStatementsReleaseAt: string | null;
+  }) => void;
 }) {
+  const initialMode: ProblemStatementsReleaseMode =
+    hackathon.problemStatementsReleaseMode ??
+    hackathon.problemStatementsMeta?.releaseMode ??
+    "scheduled";
+  const initialInput = toIstDateTimeInput(hackathon.problemStatementsReleaseAt);
+
+  const [releaseMode, setReleaseMode] =
+    useState<ProblemStatementsReleaseMode>(initialMode);
+  const [releaseAtInput, setReleaseAtInput] = useState(initialInput);
+
+  useEffect(() => {
+    setReleaseMode(
+      hackathon.problemStatementsReleaseMode ??
+        hackathon.problemStatementsMeta?.releaseMode ??
+        "scheduled",
+    );
+    setReleaseAtInput(toIstDateTimeInput(hackathon.problemStatementsReleaseAt));
+  }, [
+    hackathon.id,
+    hackathon.problemStatementsReleaseMode,
+    hackathon.problemStatementsMeta?.releaseMode,
+    hackathon.problemStatementsReleaseAt,
+  ]);
+
+  const isReleaseDirty =
+    releaseMode !== initialMode ||
+    (releaseMode === "scheduled" && releaseAtInput !== initialInput);
+
   const hasTracks = Boolean(hackathon.tracks && hackathon.tracks.length > 0);
   const hasSchedule = Boolean(
     hackathon.schedule && hackathon.schedule.length > 0,
@@ -34,6 +81,7 @@ export function HackathonDetailsSections({
   const hasProblems = Boolean(
     hackathon.problemStatements && hackathon.problemStatements.length > 0,
   );
+  const showProblemsPanel = hasProblems || (isStaff && Boolean(onSaveReleaseControl));
   const hasPrizes = Boolean(
     hackathon.prizes &&
       (typeof hackathon.prizes === "string"
@@ -52,7 +100,7 @@ export function HackathonDetailsSections({
   if (
     !hasTracks &&
     !hasSchedule &&
-    !hasProblems &&
+    !showProblemsPanel &&
     !hasPrizes &&
     !hackathon.rulesUrl &&
     !hasContact &&
@@ -117,29 +165,56 @@ export function HackathonDetailsSections({
         </Card>
       ) : null}
 
-      {hasProblems ? (
+      {showProblemsPanel ? (
         <Card className="space-y-3 lg:col-span-2">
           <h2 className="text-sm font-semibold text-ink-primary">
             Problem Statements
           </h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {(hackathon.problemStatements ?? []).map((ps, idx) => (
-              <div
-                key={idx}
-                className="rounded-md border border-line bg-subtle p-3"
-              >
-                <span className="text-xs font-medium uppercase tracking-wide text-accent-text">
-                  {ps.track}
-                </span>
-                <p className="mt-0.5 font-semibold text-ink-primary">
-                  {ps.title}
-                </p>
-                <p className="mt-1 whitespace-pre-line text-sm text-ink-secondary">
-                  {ps.description}
-                </p>
-              </div>
-            ))}
-          </div>
+          {isStaff && onSaveReleaseControl ? (
+            <ProblemStatementsReleaseControl
+              mode={releaseMode}
+              onModeChange={setReleaseMode}
+              releaseAtInput={releaseAtInput}
+              onReleaseAtInputChange={setReleaseAtInput}
+              startsAtIso={hackathon.startsAt}
+              hasDrafts={hasProblems}
+              isDirty={isReleaseDirty}
+              saving={savingReleaseControl}
+              onSave={() => {
+                onSaveReleaseControl({
+                  problemStatementsReleaseMode: releaseMode,
+                  problemStatementsReleaseAt:
+                    releaseMode === "scheduled"
+                      ? fromIstDateTimeInput(releaseAtInput)
+                      : null,
+                });
+              }}
+            />
+          ) : null}
+          {hasProblems ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {(hackathon.problemStatements ?? []).map((ps, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-md border border-line bg-subtle p-3"
+                >
+                  <span className="text-xs font-medium uppercase tracking-wide text-accent-text">
+                    {ps.track}
+                  </span>
+                  <p className="mt-0.5 font-semibold text-ink-primary">
+                    {ps.title}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-ink-secondary">
+                    {ps.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-ink-muted">
+              No problem statements drafted yet.
+            </p>
+          )}
         </Card>
       ) : null}
 

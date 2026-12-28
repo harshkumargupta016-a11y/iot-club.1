@@ -2,6 +2,7 @@ export * from "./enums.js";
 export * from "./envelope.js";
 export * from "./utils/academic-year.js";
 export * from "./utils/format-date.js";
+export * from "./utils/problem-statements-release.js";
 export * from "./schemas/common.js";
 export * from "./schemas/audit.js";
 export * from "./schemas/auth.js";

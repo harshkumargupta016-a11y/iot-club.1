@@ -7,6 +7,7 @@ import {
   HACKATHON_STATUSES,
   HACKATHON_TEAM_STATUSES,
   PAYMENT_STATUSES,
+  PROBLEM_STATEMENTS_RELEASE_MODES,
   type EventContactInfoDto,
   type EventSubmissionRequirementsDto,
   type HackathonEligibility,
@@ -20,6 +21,7 @@ import {
   type HackathonStatus,
   type HackathonTeamStatus,
   type PaymentStatus,
+  type ProblemStatementsReleaseMode,
 } from "@iot-club/shared";
 
 interface IRubricCriterion {
@@ -58,6 +60,8 @@ export interface IHackathon extends Document {
   trackDescriptions?: Map<string, string>;
   schedule: HackathonScheduleSlotDto[];
   problemStatements: HackathonProblemStatementDto[];
+  problemStatementsReleaseMode?: ProblemStatementsReleaseMode;
+  problemStatementsReleaseAt?: Date | null;
   faqs: HackathonFaqDto[];
   prizes?: string | HackathonPrizeItemDto[];
   rulesUrl?: string;
@@ -168,6 +172,15 @@ const hackathonSchema = new Schema<IHackathon>(
         ),
       ],
       default: [],
+    },
+    problemStatementsReleaseMode: {
+      type: String,
+      enum: PROBLEM_STATEMENTS_RELEASE_MODES,
+      default: "scheduled",
+    },
+    problemStatementsReleaseAt: {
+      type: Date,
+      default: null,
     },
     faqs: {
       type: [

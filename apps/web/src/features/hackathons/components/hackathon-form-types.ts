@@ -6,6 +6,7 @@ import type {
   HackathonPrizeItemDto,
   HackathonProblemStatementDto,
   HackathonScheduleSlotDto,
+  ProblemStatementsReleaseMode,
 } from "@iot-club/shared";
 
 export interface HackathonFormPayload {
@@ -39,6 +40,8 @@ export interface HackathonFormPayload {
   trackDescriptions?: Record<string, string> | null;
   schedule: HackathonScheduleSlotDto[];
   problemStatements: HackathonProblemStatementDto[];
+  problemStatementsReleaseMode?: ProblemStatementsReleaseMode;
+  problemStatementsReleaseAt?: string | null;
   faqs: HackathonFaqDto[];
   prizes?: string | HackathonPrizeItemDto[] | null;
   rulesUrl?: string | null;

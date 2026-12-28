@@ -4,6 +4,7 @@ import type {
   HackathonProblemStatementDto,
 } from "@iot-club/shared";
 import { ArrowRight, ExternalLink, X } from "lucide-react";
+import { getProblemStatementsNoticeCopy } from "../../components/ProblemStatementsNotice";
 
 interface ResolvedProblemItem {
   key: string;
@@ -55,7 +56,8 @@ export function HackTheThingsProblemsSection({
   registrationOpen: boolean;
   onSelectTrack: (track: string) => void;
 }) {
-  const items = resolveProblemItems(hackathon);
+  const isReleased = hackathon.problemStatementsMeta?.isReleased ?? true;
+  const items = isReleased ? resolveProblemItems(hackathon) : [];
   const [activeBrief, setActiveBrief] = useState<ResolvedProblemItem | null>(
     null,
   );
@@ -73,19 +75,28 @@ export function HackTheThingsProblemsSection({
     };
   }, [activeBrief]);
 
-  if (items.length === 0) {
+  if (!isReleased || items.length === 0) {
+    const notice = getProblemStatementsNoticeCopy(
+      hackathon.problemStatementsMeta,
+    );
     return (
       <section
         id="problem-statements"
         className="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6"
       >
-        <div className="htt-card mx-auto max-w-xl p-6 text-center">
-          <p className="htt-mono htt-card__muted text-xs font-bold uppercase tracking-wider">
-            Problem Statements
-          </p>
-          <p className="htt-card__muted mt-2 text-sm">
-            Problem statements will be published here soon.
-          </p>
+        <div className="htt-card mx-auto max-w-xl space-y-2 p-6 text-center">
+          <h2 className="htt-display htt-card__title text-2xl font-extrabold uppercase sm:text-3xl">
+            {notice.heading}
+          </h2>
+          <p className="htt-card__muted text-sm">{notice.message}</p>
+          {notice.expectedReleaseFormatted ? (
+            <p className="htt-mono htt-card__muted text-xs font-semibold">
+              Expected release:{" "}
+              <span className="whitespace-nowrap">
+                {notice.expectedReleaseFormatted}
+              </span>
+            </p>
+          ) : null}
         </div>
       </section>
     );

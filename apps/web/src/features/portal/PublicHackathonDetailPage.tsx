@@ -7,6 +7,7 @@ import { formatDateTime } from "../../lib/format-date";
 import { ErrorBanner, LoadingSkeleton } from "../../components/ui/Primitives";
 import type { HackathonDetailResponse } from "../shared/query-types";
 import { HackathonMyTeamCard } from "../hackathons/components/HackathonMyTeamCard";
+import { getProblemStatementsNoticeCopy } from "../hackathons/components/ProblemStatementsNotice";
 import { PublicPortalShell } from "./PublicPortalShell";
 
 function formatStatusTitleCase(status: string): string {
@@ -204,7 +205,8 @@ export function PublicHackathonDetailPage({
               ) : null}
             </article>
 
-            {data.hackathon.problemStatements &&
+            {(data.hackathon.problemStatementsMeta?.isReleased ?? true) &&
+            data.hackathon.problemStatements &&
             data.hackathon.problemStatements.length > 0 ? (
               <article className="brutal-card brutal-card--white">
                 <h2 className="brutal-card__title">Problem Statements</h2>
@@ -227,7 +229,27 @@ export function PublicHackathonDetailPage({
                   ))}
                 </div>
               </article>
-            ) : null}
+            ) : (
+              (() => {
+                const notice = getProblemStatementsNoticeCopy(
+                  data.hackathon.problemStatementsMeta,
+                );
+                return (
+                  <article className="brutal-card brutal-card--white">
+                    <h2 className="brutal-card__title">{notice.heading}</h2>
+                    <p className="brutal-card__desc">{notice.message}</p>
+                    {notice.expectedReleaseFormatted ? (
+                      <p className="mt-2 font-mono text-xs font-bold">
+                        Expected release:{" "}
+                        <span className="whitespace-nowrap">
+                          {notice.expectedReleaseFormatted}
+                        </span>
+                      </p>
+                    ) : null}
+                  </article>
+                );
+              })()
+            )}
 
             {data.hackathon.prizes &&
             (typeof data.hackathon.prizes === "string"
