@@ -1,8 +1,8 @@
 import gsap from "gsap";
 
-export const PARALLAX_BG_PERCENT = 30;
-export const PARALLAX_CONTENT_OUT_PERCENT = 18;
-export const PARALLAX_CONTENT_IN_PERCENT = 24;
+const PARALLAX_BG_PERCENT = 30;
+const PARALLAX_CONTENT_OUT_PERCENT = 18;
+const PARALLAX_CONTENT_IN_PERCENT = 24;
 
 export interface SlideLayerElements {
   frame: HTMLDivElement;
