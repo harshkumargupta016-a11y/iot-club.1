@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal, ModalCancelButton } from "./Primitives";
@@ -96,6 +96,9 @@ describe("Modal dismiss guard & ConfirmDialog", () => {
 
     const confirmBtn = screen.getByRole("button", { name: "Delete Event" });
     expect(confirmBtn).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    });
 
     await user.type(screen.getByLabelText('Type "DELETE" to confirm'), "DELETE");
     expect(confirmBtn).toBeEnabled();

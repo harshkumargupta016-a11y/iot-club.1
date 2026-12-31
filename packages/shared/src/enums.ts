@@ -159,8 +159,6 @@ export const CANONICAL_ELIGIBILITY_TIERS = [
 ] as const;
 export type CanonicalEligibilityTier =
   (typeof CANONICAL_ELIGIBILITY_TIERS)[number];
-
-export const HACKATHON_ELIGIBILITIES = ELIGIBILITY_TIERS;
 export type HackathonEligibility = EligibilityTier;
 
 export const PROBLEM_STATEMENTS_RELEASE_MODES = [

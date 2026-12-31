@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  HACKATHON_ELIGIBILITIES,
+  ELIGIBILITY_TIERS,
   HACKATHON_PROJECT_TYPES,
   HACKATHON_STATUSES,
   PROBLEM_STATEMENTS_RELEASE_MODES,
@@ -164,7 +164,7 @@ export const createHackathonSchema = z
     submissionDeadline: isoDateSchema,
     minTeamSize: z.coerce.number().int().min(1).max(10).default(1),
     maxTeamSize: z.coerce.number().int().min(1).max(10).default(4),
-    eligibility: z.enum(HACKATHON_ELIGIBILITIES).default("open"),
+    eligibility: z.enum(ELIGIBILITY_TIERS).default("open"),
     eligibilityLabel: optionalEligibilityLabelCreateSchema,
     eligibilityNote: optionalEligibilityNoteCreateSchema,
     allowedDepartments: allowedDepartmentsSchema.optional(),
@@ -257,7 +257,7 @@ export const updateHackathonSchema = z
     submissionDeadline: isoDateSchema.optional(),
     minTeamSize: z.coerce.number().int().min(1).max(10).optional(),
     maxTeamSize: z.coerce.number().int().min(1).max(10).optional(),
-    eligibility: z.enum(HACKATHON_ELIGIBILITIES).optional(),
+    eligibility: z.enum(ELIGIBILITY_TIERS).optional(),
     eligibilityLabel: optionalEligibilityLabelUpdateSchema,
     eligibilityNote: optionalEligibilityNoteUpdateSchema,
     allowedDepartments: allowedDepartmentsSchema.nullable().optional(),

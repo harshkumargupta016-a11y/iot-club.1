@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Document, type Types } from "mongoose";
 import {
-  HACKATHON_ELIGIBILITIES,
+  ELIGIBILITY_TIERS,
   HACKATHON_MEMBER_ROLES,
   HACKATHON_MEMBER_STATUSES,
   HACKATHON_PROJECT_TYPES,
@@ -113,7 +113,7 @@ const hackathonSchema = new Schema<IHackathon>(
     maxTeamSize: { type: Number, default: 4, min: 1, required: true },
     eligibility: {
       type: String,
-      enum: HACKATHON_ELIGIBILITIES,
+      enum: ELIGIBILITY_TIERS,
       default: "open",
     },
     eligibilityLabel: { type: String, trim: true, maxlength: 60 },
